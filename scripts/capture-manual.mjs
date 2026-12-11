@@ -120,6 +120,17 @@ const setSearch = (value) => `
   return 'TYPED:' + input.value;
 })()`
 
+const SCROLL_BOTTOM = `
+(() => {
+  let n = 0;
+  for (const el of document.querySelectorAll('*')) {
+    if (n > 60) break;
+    if (el.scrollHeight > el.clientHeight + 4) { el.scrollTop = el.scrollHeight; n++; }
+  }
+  window.scrollTo(0, document.body.scrollHeight);
+  return 'SCROLLED:' + n;
+})()`
+
 const SCENARIOS = {
   dashboard: [],
   job: [{ click: "2026-12-11" }],
@@ -128,7 +139,7 @@ const SCENARIOS = {
   "preset-broken": [{ click: "2026-12-11" }, { click: "Broken 404 (In-Content)" }],
   "preset-needs": [{ click: "2026-12-11" }, { click: "Needs Manual Check" }],
   search: [{ click: "2026-12-11" }, { type: "seo" }],
-  pagesize: [{ click: "2026-12-11" }, { click: "100" }],
+  pagesize: [{ click: "2026-12-11" }, { click: "100" }, { eval: SCROLL_BOTTOM }],
   recheck: [{ click: "2026-12-11" }, { selector: 'tbody tr input[type="checkbox"], tbody tr [role="checkbox"]' }],
   livelog: [{ click: "2026-12-11" }, { click: "Live Log" }],
   export: [{ click: "2026-12-11" }, { click: "Export Excel" }],
@@ -184,6 +195,7 @@ async function capture(name) {
         }
       }
       if (step.type) notes.push(await cdp.evaluate(setSearch(step.type)))
+      if (step.eval) notes.push(await cdp.evaluate(step.eval))
       await sleep(1600)
     }
     const activeTab = await cdp.evaluate(

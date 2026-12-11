@@ -6,15 +6,18 @@ require (
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/go-rod/rod v0.116.2
 	github.com/likexian/whois v1.15.7
+	github.com/refraction-networking/utls v1.8.2
 	github.com/wailsapp/wails/v2 v2.17.2
 	github.com/xuri/excelize/v2 v2.11.1
 	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/time v0.16.0
 	modernc.org/sqlite v1.64.0
 )
 
 require (
 	git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3 // indirect
+	github.com/andybalholm/brotli v1.0.6 // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/bep/debounce v1.2.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -24,6 +27,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/jchv/go-winloader v0.0.0-20210711035445-715c2860da7e // indirect
+	github.com/klauspost/compress v1.17.4 // indirect
 	github.com/labstack/echo/v4 v4.16.1 // indirect
 	github.com/labstack/gommon v0.5.0 // indirect
 	github.com/leaanthony/go-ansi-parser v1.6.1 // indirect
@@ -53,7 +57,6 @@ require (
 	github.com/ysmood/gson v0.7.3 // indirect
 	github.com/ysmood/leakless v0.9.0 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect

@@ -437,12 +437,22 @@ func (a *App) pipelineOptions(cfg *models.ScanConfig) []checker.PipelineOption {
 		opts = append(opts, checker.WithPipelineSleeper(a.sleeper))
 	}
 	if cfg != nil {
+		minDelay, maxDelay := cfg.MinDelayMs, cfg.MaxDelayMs
+		if minDelay <= 0 {
+			minDelay = models.DefaultMinDelayMs
+		}
+		if maxDelay <= 0 {
+			maxDelay = models.DefaultMaxDelayMs
+		}
+		if maxDelay < minDelay {
+			maxDelay = minDelay
+		}
 		opts = append(opts,
 			checker.WithCheckWorkers(cfg.CheckWorkers),
 			checker.WithHTTPChecks(cfg.CheckHTTPStatus),
 			checker.WithWhoisChecks(cfg.CheckWhois),
 			checker.WithWaybackChecks(cfg.CheckWayback),
-			checker.WithCheckDelayRange(cfg.MinDelayMs, cfg.MaxDelayMs),
+			checker.WithCheckDelayRange(minDelay, maxDelay),
 		)
 	}
 	return append(opts, a.pipelineOpts...)

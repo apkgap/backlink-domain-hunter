@@ -26,6 +26,7 @@ import (
 
 	"golang.org/x/net/publicsuffix"
 
+	"backlink-domain-hunter/internal/httpx"
 	"backlink-domain-hunter/internal/models"
 )
 
@@ -43,8 +44,6 @@ const (
 
 	// defaultUserAgent is a realistic Chrome-on-Windows UA (Chrome 120+).
 	defaultUserAgent = models.UserAgent
-	// defaultAccept mirrors a real Chrome navigation Accept header.
-	defaultAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
 )
 
 // DNS NS evidence encoding, shared with storage.DomainIntel.DNSHasNS.
@@ -101,6 +100,12 @@ func WithStatusHTTPClient(c *http.Client) StatusOption {
 			cp := *c
 			s.client = &cp
 		}
+	}
+}
+
+func WithStatusStandardTransport() StatusOption {
+	return func(s *StatusChecker) {
+		s.client = &http.Client{}
 	}
 }
 
@@ -178,7 +183,7 @@ func NewStatusChecker(opts ...StatusOption) *StatusChecker {
 		fn(s)
 	}
 	if s.client == nil {
-		s.client = &http.Client{}
+		s.client = &http.Client{Transport: httpx.NewChromeTransport()}
 	}
 	if s.client.Timeout <= 0 {
 		s.client.Timeout = s.timeout
@@ -294,9 +299,8 @@ func (s *StatusChecker) attempt(ctx context.Context, rawURL string) (*http.Respo
 }
 
 func (s *StatusChecker) setHeaders(req *http.Request) {
+	models.ApplyBrowserHeaders(req.Header)
 	req.Header.Set("User-Agent", s.userAgent)
-	req.Header.Set("Accept", defaultAccept)
-	req.Header.Set("Accept-Language", "en-US,en;q=0.9,th;q=0.8")
 }
 
 // dnsVerifyChain runs after the first DNS not-found failure: 2 retry rounds

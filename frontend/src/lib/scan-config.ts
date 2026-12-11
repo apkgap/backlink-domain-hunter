@@ -1,7 +1,8 @@
 /**
  * ScanConfig defaults and form helpers. Defaults are the frozen contract
- * values (docs/03 §1, docs/00 B16): MaxPagesPerSite=100, MinDelayMs=500,
- * MaxDelayMs=1200, JSRenderWaitMs=2000, CheckWorkers=10, CrawlWorkers Fast=5/JS=2.
+ * values (docs/03 §1, docs/00 B16, amendments D/F): MaxPagesPerSite=100,
+ * MinDelayMs=800, MaxDelayMs=2500, JSRenderWaitMs=2000, CheckWorkers=10,
+ * CrawlWorkers Fast=5/JS=2, Mode=HYBRID.
  */
 import type { CrawlMode, ScanConfig } from "./types";
 
@@ -11,8 +12,8 @@ export const DEFAULT_SCAN_CONFIG: ScanConfig = {
   maxPagesPerSite: 100,
   crawlWorkers: 5,
   checkWorkers: 10,
-  minDelayMs: 500,
-  maxDelayMs: 1200,
+  minDelayMs: 800,
+  maxDelayMs: 2500,
   jsRenderWaitMs: 2000,
   autoScroll: true,
   useSitemap: true,

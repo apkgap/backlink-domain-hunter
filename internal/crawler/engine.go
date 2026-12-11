@@ -14,6 +14,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
+	"backlink-domain-hunter/internal/httpx"
 	"backlink-domain-hunter/internal/models"
 	"backlink-domain-hunter/internal/storage"
 )
@@ -40,8 +41,8 @@ const (
 	defaultMaxPagesPerSite = 100
 	defaultFastWorkers     = 5
 	defaultJSWorkers       = 2
-	defaultMinDelayMs      = 500
-	defaultMaxDelayMs      = 1200
+	defaultMinDelayMs      = models.DefaultMinDelayMs
+	defaultMaxDelayMs      = models.DefaultMaxDelayMs
 	hybridLinkThreshold    = 5
 	popMaxRetries          = 3
 )
@@ -107,7 +108,7 @@ func NewEngine(store *storage.Store, renderer PageRenderer, opts ...EngineOption
 		renderer:   renderer,
 		sleep:      engineSleep,
 		now:        time.Now,
-		httpClient: &http.Client{},
+		httpClient: &http.Client{Transport: httpx.NewChromeTransport()},
 	}
 	for _, fn := range opts {
 		fn(e)
@@ -152,7 +153,7 @@ type crawlRun struct {
 
 func normalizeScanConfig(cfg models.ScanConfig) models.ScanConfig {
 	if cfg.Mode == "" {
-		cfg.Mode = models.CrawlModeFast
+		cfg.Mode = models.CrawlModeHybrid
 	}
 	if cfg.MaxPagesPerSite <= 0 {
 		cfg.MaxPagesPerSite = defaultMaxPagesPerSite
@@ -609,18 +610,22 @@ func (e *Engine) fetchPage(ctx context.Context, rs *crawlRun, rawURL string) (Pa
 		return e.renderer.Render(ctx, rawURL, rs.cfg)
 	case models.CrawlModeHybrid:
 		res, err := e.fast.Render(ctx, rawURL, rs.cfg)
-		if err != nil {
-			if e.renderer != nil && isWAFCode(res.StatusCode) {
-				rendered, rerr := e.renderer.Render(ctx, rawURL, rs.cfg)
-				if rerr == nil && !isWAFChallenge("", rendered.HTML) {
-					return rendered, nil
-				}
-				if ctx.Err() != nil {
-					return PageResult{}, ctx.Err()
-				}
-				return PageResult{StatusCode: res.StatusCode}, fmt.Errorf("%w: fast fetch %d and render still challenged (render err: %v)", ErrWAFBlocked, res.StatusCode, rerr)
+		challenged := isWAFCode(res.StatusCode) || isWAFChallenge("", res.HTML)
+		if challenged && e.renderer != nil {
+			rendered, rerr := e.renderer.Render(ctx, rawURL, rs.cfg)
+			if rerr == nil && !isWAFChallenge("", rendered.HTML) {
+				return rendered, nil
 			}
+			if ctx.Err() != nil {
+				return PageResult{}, ctx.Err()
+			}
+			return PageResult{StatusCode: res.StatusCode}, fmt.Errorf("%w: fast fetch %d and render still challenged (render err: %v)", ErrWAFBlocked, res.StatusCode, rerr)
+		}
+		if err != nil {
 			return PageResult{}, err
+		}
+		if challenged {
+			return PageResult{StatusCode: res.StatusCode}, fmt.Errorf("%w: challenge body at HTTP %d", ErrWAFBlocked, res.StatusCode)
 		}
 		if e.renderer != nil && needsJSRender(res.HTML) {
 			rendered, rerr := e.renderer.Render(ctx, rawURL, rs.cfg)
@@ -634,7 +639,14 @@ func (e *Engine) fetchPage(ctx context.Context, rs *crawlRun, rawURL string) (Pa
 		}
 		return res, nil
 	default:
-		return e.fast.Render(ctx, rawURL, rs.cfg)
+		res, err := e.fast.Render(ctx, rawURL, rs.cfg)
+		if isWAFCode(res.StatusCode) || isWAFChallenge("", res.HTML) {
+			if err != nil {
+				return PageResult{StatusCode: res.StatusCode}, fmt.Errorf("%w: %v", ErrWAFBlocked, err)
+			}
+			return PageResult{StatusCode: res.StatusCode}, fmt.Errorf("%w: challenge body at HTTP %d", ErrWAFBlocked, res.StatusCode)
+		}
+		return res, err
 	}
 }
 

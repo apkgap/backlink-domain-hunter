@@ -21,6 +21,7 @@ import type {
 } from "@/lib/types";
 import * as bridge from "@/lib/wails-bridge";
 import type { RecheckRowUpdate } from "@/lib/wails-bridge";
+import { clampPage, getTotalPages } from "@/lib/pagination";
 
 export type PresetTab = "all" | "available" | "broken404" | "needsAttention";
 
@@ -270,6 +271,16 @@ export const useScanStore = create<ScanStore>((set, get) => ({
     try {
       const result = await bridge.queryLinks(buildFilter(get()));
       if (seq !== querySeq) return; // stale response — a newer request won
+      const s = get();
+      const clamped = clampPage(
+        s.page,
+        getTotalPages(result.totalCount, s.pageSize),
+      );
+      if (clamped !== s.page) {
+        set({ page: clamped });
+        void get().refreshLinks();
+        return;
+      }
       // Only ONE page (≤ 100 rows) ever enters the store.
       set({ links: result, linksLoading: false });
     } catch (err) {
@@ -309,7 +320,10 @@ export const useScanStore = create<ScanStore>((set, get) => ({
   },
 
   setPage: (page) => {
-    set({ page });
+    const s = get();
+    const clamped = clampPage(page, selectTotalPages(s));
+    if (clamped === s.page) return;
+    set({ page: clamped });
     void get().refreshLinks();
   },
 
@@ -562,6 +576,13 @@ export const useScanStore = create<ScanStore>((set, get) => ({
     }
   },
 }));
+
+export function selectTotalPages(s: {
+  links: PaginatedLinks | null;
+  pageSize: number;
+}): number {
+  return getTotalPages(s.links?.totalCount ?? 0, s.pageSize);
+}
 
 /** Derived helper: the active ScanJob object (or null). */
 export function selectActiveJob(s: {

@@ -71,7 +71,9 @@
 
 ### 2.5 HTTP Status Checker (`internal/checker/status.go`)
 * ใช้ `http.Client` แยก Timeout = `10s`, Custom `CheckRedirect` (ติดตามสูงสุด 5 hops และบันทึก `FinalURL`; map สถานะจาก response สุดท้าย ติด `REDIRECT` เฉพาะเมื่อชนเพดาน 5 hops)
-* ตั้ง Header `User-Agent` สมจริง (Chrome Windows 120+) และ `Accept: text/html,...`
+* ตั้ง Header **ครบชุดแบบเบราว์เซอร์จริง** ทุกคำขอ HTTP ธรรมดา (fetcher, status checker, discovery): `User-Agent` Chrome/Windows ปัจจุบัน, `Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8`, `Accept-Language: th-TH,th;q=0.9,en-US;q=0.8,en;q=0.7`, `Sec-Fetch-Dest: document`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site: none`, `Sec-Fetch-User: ?1`, `Upgrade-Insecure-Requests: 1` + `sec-ch-ua` ที่ตรงรุ่น — ใช้ helper เดียวร่วมกัน ห้ามกระจาย literal (amendment รอบ 3)
+* **TLS fingerprint (amendment E):** ใช้ transport ที่ปลอม handshake แบบ Chrome (`refraction-networking/utls`, pure Go) เป็นค่าเริ่มต้นของ fetcher/status checker; ถ้า dial ล้มให้ fallback เป็น transport มาตรฐานอัตโนมัติและ log หนึ่งครั้ง; ฉีด transport สำหรับเทสต์ได้
+* **Challenge fallback (amendment F):** โหมดเริ่มต้น = `HYBRID`; เจอ 403/429/503 หรือ body หน้าด่าน ("Just a moment...", "Checking your browser", `cf-chl-`, `cf-mitigated`) แม้ได้ 200 → ส่ง URL นั้นเข้าคิว rod หนึ่งครั้ง; ยังเป็นหน้าด่านหลัง render → `BLOCKED_WAF`; โหมด `FAST_HTTP` ไม่ fallback แต่ต้อง label เป็น `BLOCKED_WAF` ห้ามเป็น `BROKEN_404`
 * **ลำดับการเช็ก:**
   1. ยิง `HEAD` ก่อน หากได้ `405`, `403`, หรือ `501` ให้ยิงซ้ำด้วย `GET` (อ่านเฉพาะ 32KB แรกแล้วปิด Body ทันทีเพื่อประหยัด Bandwidth)
   2. **Mapping ผลลัพธ์:**

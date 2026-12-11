@@ -8,14 +8,13 @@ import (
 	"net/http"
 	"time"
 
+	"backlink-domain-hunter/internal/httpx"
 	"backlink-domain-hunter/internal/models"
 )
 
 const (
 	defaultFetchTimeout   = 15 * time.Second
 	defaultFetchBodyLimit = 2 << 20
-	fastFetcherUA         = models.UserAgent
-	fastFetcherAccept     = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
 )
 
 type FastFetcher struct {
@@ -31,6 +30,12 @@ func WithFetcherHTTPClient(c *http.Client) FastFetcherOption {
 		if c != nil {
 			f.client = c
 		}
+	}
+}
+
+func WithFetcherStandardTransport() FastFetcherOption {
+	return func(f *FastFetcher) {
+		f.client = &http.Client{}
 	}
 }
 
@@ -52,7 +57,7 @@ func WithFetchBodyLimit(n int64) FastFetcherOption {
 
 func NewFastFetcher(opts ...FastFetcherOption) *FastFetcher {
 	f := &FastFetcher{
-		client:    &http.Client{},
+		client:    &http.Client{Transport: httpx.NewChromeTransport()},
 		timeout:   defaultFetchTimeout,
 		bodyLimit: defaultFetchBodyLimit,
 	}
@@ -69,9 +74,7 @@ func (f *FastFetcher) Render(ctx context.Context, rawURL string, _ models.ScanCo
 	if err != nil {
 		return PageResult{}, fmt.Errorf("crawler: fetch %s: %w", rawURL, err)
 	}
-	req.Header.Set("User-Agent", fastFetcherUA)
-	req.Header.Set("Accept", fastFetcherAccept)
-	req.Header.Set("Accept-Language", "en-US,en;q=0.9,th;q=0.8")
+	models.ApplyBrowserHeaders(req.Header)
 	resp, err := f.client.Do(req)
 	if err != nil {
 		return PageResult{}, fmt.Errorf("crawler: fetch %s: %w", rawURL, err)

@@ -108,10 +108,11 @@ frontend/src/
 ### 3.2 Server-Side Pagination แทนการเก็บ Array มหาศาลใน RAM
 * เมื่อสแกนเว็บใหญ่ 500 หน้า อาจได้ Outbound Links มากถึง `20,000+` รายการ
 * **ห้าม** ยัดลิงก์ทั้งหมดเข้า Zustand State แล้วให้ React เรนเดอร์พร้อมกัน
-* ให้หน้าตารางเรียก `QueryLinks(filter)` ดึงทีละ `50` (default) หรือ `100` แถวจาก SQLite ผ่าน selector {50,100} โดยเมื่อได้รับ Event `scan:progress` จะอัปเดตเฉพาะตัวเลขในการ์ด Stats และรีเฟรชตารางหน้าปัจจุบันแบบ Debounce (ทุก 1.5–2 วินาทีระหว่างที่กำลังสแกน)
+* ให้หน้าตารางเรียก `QueryLinks(filter)` ดึงทีละ `50` (default) หรือ `100` แถวจาก SQLite ผ่าน selector {50,100} โดยเมื่อได้รับ Event `scan:progress` จะอัปเดตเฉพาะตัวเลขในการ์ด Stats และรีเฟรชตารางหน้าปัจจุบันแบบ throttle/maxWait (อย่างช้าทุก 1.5 วินาทีระหว่างที่กำลังสแกน — debounce แบบ reset ทุก event จะอดตายเพราะ event มา 4 ครั้ง/วินาที)
+* **Full pagination (คำขอผู้ใช้):** แถบแบ่งหน้าต้องมี first / prev / ปุ่มเลขหน้าพร้อม ellipsis (เช่น `1 … 4 5 6 … 20`) / next / last และช่อง jump-to-page; คง selector {50,100} และ label `Showing X–Y of Z`; จำนวนหน้า = `ceil(TotalCount / pageSize)`; ยังเป็น server-side pagination (`LIMIT ? OFFSET ?`) ห้ามโหลดทุกแถว
 
 ### 3.3 Quick-Action Links สำหรับสาย Domain Hunter
-ในทุกแถวที่เป็น `AVAILABLE` หรือ `DEAD_DOMAIN` ให้มีปุ่มไอคอนขนาดเล็กเปิดเบราว์เซอร์ภายนอก (`BrowserOpenURL` ของ Wails) เพื่อช่วยตัดสินใจซื้อโดเมนใน 1 คลิก:
+**ทุกแถว**มีปุ่มไอคอนขนาดเล็กเปิดเบราว์เซอร์ภายนอก (`BrowserOpenURL` ของ Wails) — เป็นเครื่องมือค้นคว้าใช้ได้กับทุกโดเมน ไม่จำกัดเฉพาะ `AVAILABLE`/`DEAD_DOMAIN` (คำขอผู้ใช้; การ gate แบบเดิมทำให้คอลัมน์ Actions ว่างเป็นส่วนใหญ่หลัง mock ถูกแก้ให้ตรง semantics จริง) โดยคงการเน้นแถว `AVAILABLE`/`DEAD_DOMAIN` ด้วย badge:
 1. **Wayback History:** `https://web.archive.org/web/*/{targetRootDomain}`
 2. **Ahrefs Free Checker:** `https://ahrefs.com/backlink-checker` (พร้อมปุ่ม Copy ชื่อโดเมนลง Clipboard อัตโนมัติ)
 3. **Whois / Registrar Check:** `https://www.namecheap.com/domains/registration/results/?domain={targetRootDomain}` (หรือ `https://www.thnic.co.th/whois/` สำหรับ `.th`)

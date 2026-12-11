@@ -6,15 +6,16 @@
  *   Needs Manual Check. The last one sends `preset: "NEEDS_ATTENTION"` in a
  *   SINGLE QueryLinks call (never two merged calls — pagination would break).
  * - Server-side pagination: only the current page (50 or 100 rows) is held.
- * - Row selection drives Recheck Selected; quick actions for
- *   AVAILABLE / DEAD_DOMAIN rows open the external browser.
+ * - Row selection drives Recheck Selected; EVERY row has quick actions that
+ *   open the external browser (AVAILABLE / DEAD_DOMAIN stay badge-emphasized).
  */
+import { useState, type MouseEvent, type ReactNode } from "react";
 import {
   ArrowDownIcon,
   ArrowUpDownIcon,
   ArrowUpIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
   CopyIcon,
   ExternalLinkIcon,
   GlobeIcon,
@@ -33,6 +34,16 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
@@ -60,8 +71,10 @@ import {
 import type { OutboundLink } from "@/lib/types";
 import {
   useScanStore,
+  selectTotalPages,
   type PresetTab,
 } from "@/store/useScanStore";
+import { clampPage, paginationWindow } from "@/lib/pagination";
 import { copyText, openExternal } from "@/lib/wails-bridge";
 import {
   ahrefsCheckerUrl,
@@ -141,7 +154,7 @@ function QuickActions({ row }: { row: OutboundLink }) {
             <HistoryIcon />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Wayback history</TooltipContent>
+        <TooltipContent>View archived history on the Wayback Machine</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -154,7 +167,7 @@ function QuickActions({ row }: { row: OutboundLink }) {
             <CopyIcon />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Copy domain</TooltipContent>
+        <TooltipContent>Copy domain to clipboard</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -167,7 +180,9 @@ function QuickActions({ row }: { row: OutboundLink }) {
             <ExternalLinkIcon />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Ahrefs checker (copies domain)</TooltipContent>
+        <TooltipContent>
+          Open Ahrefs backlink checker (copies domain first)
+        </TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -181,7 +196,9 @@ function QuickActions({ row }: { row: OutboundLink }) {
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {domain.endsWith(".th") ? "THNIC whois" : "Namecheap registrar"}
+          {domain.endsWith(".th")
+            ? "Check registration via THNIC whois"
+            : "Check registration on Namecheap"}
         </TooltipContent>
       </Tooltip>
     </div>
@@ -192,8 +209,6 @@ function LinkRow({ row }: { row: OutboundLink }) {
   const selectedIds = useScanStore((s) => s.selectedIds);
   const toggleRow = useScanStore((s) => s.toggleRow);
   const selected = selectedIds.includes(row.id);
-  const huntTarget =
-    row.domainAvailability === "AVAILABLE" || row.status === "DEAD_DOMAIN";
 
   return (
     <TableRow data-state={selected ? "selected" : undefined}>
@@ -273,15 +288,42 @@ function LinkRow({ row }: { row: OutboundLink }) {
         )}
       </TableCell>
       <TableCell>
-        {huntTarget ? (
-          <QuickActions row={row} />
-        ) : (
-          <span className="block text-right text-xs text-muted-foreground">
-            —
-          </span>
-        )}
+        <QuickActions row={row} />
       </TableCell>
     </TableRow>
+  );
+}
+
+function PageLink({
+  target,
+  disabled,
+  label,
+  active = false,
+  children,
+}: {
+  target: number;
+  disabled: boolean;
+  label: string;
+  active?: boolean;
+  children: ReactNode;
+}) {
+  const setPage = useScanStore((s) => s.setPage);
+  return (
+    <PaginationLink
+      href="#"
+      size="icon-sm"
+      isActive={active}
+      aria-label={label}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : undefined}
+      className={cn("tabular-nums", disabled && "pointer-events-none opacity-50")}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+        if (!disabled) setPage(target);
+      }}
+    >
+      {children}
+    </PaginationLink>
   );
 }
 
@@ -326,9 +368,12 @@ export function LinksDataTable() {
   const resetFilters = useScanStore((s) => s.resetFilters);
   const setNewScanOpen = useScanStore((s) => s.setNewScanOpen);
 
+  const totalPages = useScanStore(selectTotalPages);
+  const [jumpValue, setJumpValue] = useState("");
+
   const items = links?.items ?? [];
   const totalCount = links?.totalCount ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const pageItems = paginationWindow(page, totalPages);
   const pageIds = items.map((row) => row.id);
   const allPageSelected =
     pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
@@ -447,7 +492,7 @@ export function LinksDataTable() {
             <span className="text-sm text-muted-foreground tabular-nums">
               Showing {rangeStart}–{rangeEnd} of {totalCount}
             </span>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Rows</span>
               <ToggleGroup
                 type="single"
@@ -462,28 +507,119 @@ export function LinksDataTable() {
                 <ToggleGroupItem value="50">50</ToggleGroupItem>
                 <ToggleGroupItem value="100">100</ToggleGroupItem>
               </ToggleGroup>
-              <Separator orientation="vertical" className="h-6" />
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1 || linksLoading}
-                onClick={() => setPage(page - 1)}
-              >
-                <ChevronLeftIcon data-icon="inline-start" />
-                Prev
-              </Button>
-              <span className="text-sm tabular-nums">
-                Page {page} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages || linksLoading}
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-                <ChevronRightIcon data-icon="inline-end" />
-              </Button>
+              {totalPages > 1 && (
+                <>
+                  <Separator orientation="vertical" className="h-6" />
+                  <Pagination className="mx-0 w-auto justify-start">
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PageLink
+                          target={1}
+                          disabled={page <= 1}
+                          label="Go to first page"
+                        >
+                          <ChevronsLeftIcon />
+                        </PageLink>
+                      </PaginationItem>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          size="sm"
+                          text="Prev"
+                          aria-disabled={page <= 1 || undefined}
+                          tabIndex={page <= 1 ? -1 : undefined}
+                          className={cn(
+                            page <= 1 && "pointer-events-none opacity-50",
+                          )}
+                          onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                            event.preventDefault();
+                            if (page > 1) setPage(page - 1);
+                          }}
+                        />
+                      </PaginationItem>
+                      {pageItems.map((item) =>
+                        typeof item === "number" ? (
+                          <PaginationItem key={item}>
+                            <PageLink
+                              target={item}
+                              disabled={false}
+                              active={item === page}
+                              label={`Go to page ${item}`}
+                            >
+                              {item}
+                            </PageLink>
+                          </PaginationItem>
+                        ) : (
+                          <PaginationItem key={item}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        ),
+                      )}
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          size="sm"
+                          text="Next"
+                          aria-disabled={page >= totalPages || undefined}
+                          tabIndex={page >= totalPages ? -1 : undefined}
+                          className={cn(
+                            page >= totalPages &&
+                              "pointer-events-none opacity-50",
+                          )}
+                          onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                            event.preventDefault();
+                            if (page < totalPages) setPage(page + 1);
+                          }}
+                        />
+                      </PaginationItem>
+                      <PaginationItem>
+                        <PageLink
+                          target={totalPages}
+                          disabled={page >= totalPages}
+                          label="Go to last page"
+                        >
+                          <ChevronsRightIcon />
+                        </PageLink>
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                  <Separator orientation="vertical" className="h-6" />
+                  <form
+                    noValidate
+                    className="flex items-center gap-1.5"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const parsed = Number(jumpValue);
+                      if (jumpValue.trim() === "" || !Number.isFinite(parsed))
+                        return;
+                      setPage(clampPage(parsed, totalPages));
+                      setJumpValue("");
+                    }}
+                  >
+                    <label
+                      htmlFor="jump-to-page"
+                      className="text-sm text-muted-foreground"
+                    >
+                      Go to
+                    </label>
+                    <Input
+                      id="jump-to-page"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={totalPages}
+                      placeholder={String(page)}
+                      value={jumpValue}
+                      onChange={(event) => setJumpValue(event.target.value)}
+                      className="w-16"
+                      aria-label={`Jump to page (1–${totalPages})`}
+                    />
+                    <Button type="submit" variant="outline" size="sm">
+                      Go
+                    </Button>
+                  </form>
+                </>
+              )}
             </div>
           </div>
         </>

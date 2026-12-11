@@ -195,6 +195,8 @@ var wafTitleMarkers = []string{
 }
 
 var wafHTMLMarkers = []string{
+	"just a moment",
+	"checking your browser",
 	"cf-chl-",
 	"challenge-platform",
 	"cf-mitigated",

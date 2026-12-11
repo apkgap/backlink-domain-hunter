@@ -293,8 +293,8 @@ func TestEngineJitterBoundsAndPerHostDelays(t *testing.T) {
 		t.Fatalf("delay count = %d, want one per fetched page (6)", len(delays))
 	}
 	for _, d := range delays {
-		if d < 500*time.Millisecond || d > 1200*time.Millisecond {
-			t.Fatalf("jitter %v outside default bounds [500ms,1200ms]", d)
+		if d < 800*time.Millisecond || d > 2500*time.Millisecond {
+			t.Fatalf("jitter %v outside default bounds [800ms,2500ms]", d)
 		}
 	}
 	hostA := strings.TrimPrefix(srvA.URL, "http://")

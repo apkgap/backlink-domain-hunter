@@ -54,12 +54,12 @@ const (
 
 type ScanConfig struct {
 	SeedURLs          []string  `json:"seedUrls"`
-	Mode              CrawlMode `json:"mode"`
+	Mode              CrawlMode `json:"mode"`              // default: HYBRID (amendment F)
 	MaxPagesPerSite   int       `json:"maxPagesPerSite"`   // default: 100
 	CrawlWorkers      int       `json:"crawlWorkers"`      // Fast: 5, JS: 2
 	CheckWorkers      int       `json:"checkWorkers"`      // default: 10
-	MinDelayMs        int       `json:"minDelayMs"`        // default: 500
-	MaxDelayMs        int       `json:"maxDelayMs"`        // default: 1200
+	MinDelayMs        int       `json:"minDelayMs"`        // default: 800 (amendment D)
+	MaxDelayMs        int       `json:"maxDelayMs"`        // default: 2500 (amendment D)
 	JSRenderWaitMs    int       `json:"jsRenderWaitMs"`    // default: 2000
 	AutoScroll        bool      `json:"autoScroll"`        // default: true
 	UseSitemap        bool      `json:"useSitemap"`        // default: true

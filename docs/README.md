@@ -22,6 +22,8 @@
 | 5 | `05-frontend-nextjs-wails-spec.md` | สเปกละเอียดฝั่ง Next.js Static Export + Wails Binding, Zustand Store และ Event Throttling |
 | 6 | `06-development-roadmap-and-testing.md` | ขอบเขตงานรายโมดูล (M1–M7), Test Matrix, เกณฑ์ตรวจรับงาน และวิธี Build `.exe` (ลำดับใช้งานจริงอยู่ที่ `00-build-plan.md`) |
 | 7 | `07-swarm-and-arena-playbook.md` | คู่มือปฏิบัติการ **Swarm (แบ่ง Sub-Agent สร้าง)** + **Arena (รุมตรวจ/โต้แย้งโครงสร้างโค้ด)** |
+| 8 | `08-ideas-and-use-cases.md` | ต่อยอดทำเงิน: plays 8 แบบ + อัปเกรดแก้ความ "ทื่อ" เรียงตามความคุ้ม + ข้อควรระวัง |
+| 9 | `09-research-competitive-features.md` | research คู่แข่ง + workflow จริง: pain → feature backlog เรียงตามความคุ้ม พร้อมแหล่งอ้างอิง |
 | P0 | `prompts/00-orchestrator-master-prompt.md` | Master Prompt สำหรับสั่ง AI ตัวหลักควบคุม Swarm -> Arena Loop |
 | P1 | `prompts/01-swarm-subagent-prompts.md` | ชุด Prompt พร้อมก๊อปปี้สำหรับ Sub-Agent ทั้ง 6 ตัว (Builder Agents) |
 | P2 | `prompts/02-arena-review-prompts.md` | ชุด Prompt พร้อมก๊อปปี้สำหรับ Critic Agents ทั้ง 4 ตัว + 1 Chief Judge (Arena) |

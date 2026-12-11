@@ -12,6 +12,9 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"backlink-domain-hunter/internal/httpx"
+	"backlink-domain-hunter/internal/models"
 )
 
 const (
@@ -29,7 +32,7 @@ type SitemapDiscoverer struct {
 
 func NewSitemapDiscoverer(client *http.Client) *SitemapDiscoverer {
 	if client == nil {
-		client = &http.Client{}
+		client = &http.Client{Transport: httpx.NewChromeTransport()}
 	}
 	return &SitemapDiscoverer{client: client}
 }
@@ -148,8 +151,7 @@ func (d *SitemapDiscoverer) fetch(ctx context.Context, rawURL string, limit int6
 	if err != nil {
 		return nil, false
 	}
-	req.Header.Set("User-Agent", fastFetcherUA)
-	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	models.ApplyBrowserHeaders(req.Header)
 	resp, err := d.client.Do(req)
 	if err != nil {
 		slog.Debug("crawler: sitemap fetch failed", "url", rawURL, "error", err)

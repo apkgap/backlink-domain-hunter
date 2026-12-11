@@ -17,8 +17,8 @@ import (
 const DefaultCheckWorkers = 10
 
 const (
-	defaultCheckMinDelayMs = 500
-	defaultCheckMaxDelayMs = 1200
+	defaultCheckMinDelayMs = models.DefaultMinDelayMs
+	defaultCheckMaxDelayMs = models.DefaultMaxDelayMs
 	defaultHTTPDoneCap     = 4096
 )
 
