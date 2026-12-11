@@ -494,14 +494,27 @@ export function LinksDataTable() {
   const resetFilters = useScanStore((s) => s.resetFilters);
   const setNewScanOpen = useScanStore((s) => s.setNewScanOpen);
   const excludeParked = useScanStore((s) => s.excludeParked);
+  const dofollowOnly = useScanStore((s) => s.dofollowOnly);
+  const onePerPage = useScanStore((s) => s.onePerPage);
 
   const totalPages = useScanStore(selectTotalPages);
   const [jumpValue, setJumpValue] = useState("");
 
   const items = links?.items ?? [];
-  const visibleItems = excludeParked
+  let visibleItems = excludeParked
     ? items.filter((row) => !hasParkedFlag(row.flags))
     : items;
+  if (dofollowOnly) {
+    visibleItems = visibleItems.filter((row) => row.linkType === "dofollow");
+  }
+  if (onePerPage) {
+    const seenSources = new Set<string>();
+    visibleItems = visibleItems.filter((row) => {
+      if (seenSources.has(row.sourceUrl)) return false;
+      seenSources.add(row.sourceUrl);
+      return true;
+    });
+  }
   const totalCount = links?.totalCount ?? 0;
   const pageItems = paginationWindow(page, totalPages);
   const pageIds = visibleItems.map((row) => row.id);

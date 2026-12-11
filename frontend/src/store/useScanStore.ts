@@ -118,6 +118,8 @@ interface ScanStore {
   controlPending: boolean;
   initStarted: boolean;
   excludeParked: boolean;
+  dofollowOnly: boolean;
+  onePerPage: boolean;
 
   // actions
   init: () => Promise<void>;
@@ -148,6 +150,8 @@ interface ScanStore {
   clearLogs: () => void;
   applyRecheckUpdate: (u: RecheckRowUpdate) => void;
   toggleExcludeParked: () => void;
+  toggleDofollowOnly: () => void;
+  toggleOnePerPage: () => void;
 }
 
 function buildFilter(s: ScanStore): LinkFilter {
@@ -225,6 +229,8 @@ export const useScanStore = create<ScanStore>((set, get) => ({
   controlPending: false,
   initStarted: false,
   excludeParked: false,
+  dofollowOnly: false,
+  onePerPage: false,
 
   init: async () => {
     if (get().initStarted) return;
@@ -581,6 +587,11 @@ export const useScanStore = create<ScanStore>((set, get) => ({
 
   toggleExcludeParked: () =>
     set((s) => ({ excludeParked: !s.excludeParked })),
+
+  toggleDofollowOnly: () =>
+    set((s) => ({ dofollowOnly: !s.dofollowOnly })),
+
+  toggleOnePerPage: () => set((s) => ({ onePerPage: !s.onePerPage })),
 }));
 
 export function selectTotalPages(s: {

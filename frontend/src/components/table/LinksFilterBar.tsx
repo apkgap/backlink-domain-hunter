@@ -23,7 +23,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useScanStore } from "@/store/useScanStore";
 
 const ALL = "ALL";
@@ -104,6 +109,10 @@ export function LinksFilterBar() {
   const activeJobId = useScanStore((s) => s.activeJobId);
   const excludeParked = useScanStore((s) => s.excludeParked);
   const toggleExcludeParked = useScanStore((s) => s.toggleExcludeParked);
+  const dofollowOnly = useScanStore((s) => s.dofollowOnly);
+  const toggleDofollowOnly = useScanStore((s) => s.toggleDofollowOnly);
+  const onePerPage = useScanStore((s) => s.onePerPage);
+  const toggleOnePerPage = useScanStore((s) => s.toggleOnePerPage);
 
   // Debounced search: typing stays local, the store re-queries after 300 ms.
   // lastPushed distinguishes our own pushes from external changes (Reset),
@@ -186,16 +195,44 @@ export function LinksFilterBar() {
       >
         Reset
       </Button>
-      <div className="flex items-center gap-2">
+      <Field orientation="horizontal" className="w-auto">
         <Switch
           id="exclude-parked"
           checked={excludeParked}
           onCheckedChange={() => toggleExcludeParked()}
         />
-        <Label htmlFor="exclude-parked" className="text-sm font-normal">
+        <FieldLabel htmlFor="exclude-parked" className="font-normal">
           Exclude parked
-        </Label>
-      </div>
+        </FieldLabel>
+      </Field>
+      <Field orientation="horizontal" className="w-auto">
+        <Switch
+          id="dofollow-only"
+          checked={dofollowOnly}
+          onCheckedChange={() => toggleDofollowOnly()}
+        />
+        <FieldLabel htmlFor="dofollow-only" className="font-normal">
+          Dofollow only
+        </FieldLabel>
+      </Field>
+      <Field orientation="horizontal" className="w-auto">
+        <Switch
+          id="one-per-page"
+          checked={onePerPage}
+          onCheckedChange={() => toggleOnePerPage()}
+        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <FieldLabel htmlFor="one-per-page" className="font-normal">
+              One link per page
+            </FieldLabel>
+          </TooltipTrigger>
+          <TooltipContent>
+            Matches the common outreach rule “one link per page”: keeps only
+            the first link found on each source page.
+          </TooltipContent>
+        </Tooltip>
+      </Field>
       <div className="ml-auto flex items-center gap-2">
         {selectedIds.length > 0 && (
           <span className="text-sm text-muted-foreground tabular-nums">

@@ -304,6 +304,10 @@ status = 'BLOCKED_WAF'  OR  domain_availability = 'MANUAL_CHECK'
 
 **สวิตช์ Exclude parked** ในแถบกรอง: ซ่อนแถวที่ติด flag `parked` (หน้า raoขายโดเมน) ออกจากหน้าปัจจุบัน — กรองฝั่ง client บนหน้าปัจจุบัน (จำนวนหน้า/ตัวนับยังจาก server); ปิดสวิตช์แล้วแถวกลับมา
 
+**สวิตช์ Dofollow only**: เหลือเฉพาะแถว `linkType = dofollow` (ตัด nofollow/sponsored/ugc) — ใช้คัดเป้าที่ให้ลิงก์จริงก่อนทำ outreach
+
+**สวิตช์ One link per page**: เหลือลิงก์แรกของแต่ละ `sourceUrl` บนหน้าปัจจุบัน — ตรงกฎ outreach "one link per page" (hover มี tooltip อธิบาย) ใช้คู่กับ Dofollow only ได้
+
 ![สวิตช์ Exclude parked](img/exclude-parked.png)
 
 *ภาพ: เปิดสวิตช์ Exclude parked — แถว parked-example.com หายจากหน้าปัจจุบัน*
