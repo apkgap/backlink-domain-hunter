@@ -33,6 +33,7 @@ type Pipeline struct {
 	checkHTTP       bool
 	checkWhois      bool
 	checkWayback    bool
+	checkFlags      bool
 	now             func() time.Time
 	sleep           func(ctx context.Context, d time.Duration) error
 	minDelayMs      int
@@ -110,6 +111,10 @@ func WithWaybackChecks(enabled bool) PipelineOption {
 	return func(p *Pipeline) { p.checkWayback = enabled }
 }
 
+func WithFlagChecks(enabled bool) PipelineOption {
+	return func(p *Pipeline) { p.checkFlags = enabled }
+}
+
 func WithPipelineClock(now func() time.Time) PipelineOption {
 	return func(p *Pipeline) {
 		if now != nil {
@@ -158,6 +163,7 @@ func NewPipeline(store *storage.Store, jobID int64, opts ...PipelineOption) *Pip
 		checkHTTP:    true,
 		checkWhois:   true,
 		checkWayback: true,
+		checkFlags:   true,
 		now:          time.Now,
 		sleep:        ctxSleep,
 		minDelayMs:   defaultCheckMinDelayMs,
@@ -211,6 +217,11 @@ func (p *Pipeline) ProcessLinks(ctx context.Context, links []models.OutboundLink
 				applyStatus(&links[i], r)
 			}
 		}
+		if p.checkFlags {
+			if err := p.flagStage(ctx, links); err != nil {
+				return err
+			}
+		}
 		if err := p.store.UpsertOutboundLinks(ctx, links); err != nil {
 			return fmt.Errorf("checker: persist HTTP results: %w", err)
 		}
@@ -250,6 +261,44 @@ func applyStatus(l *models.OutboundLink, r StatusResult) {
 		l.FinalURL = r.FinalURL
 	}
 	l.ErrorMessage = r.ErrorMessage
+}
+
+func (p *Pipeline) bodySnippet(ctx context.Context, rawURL string) string {
+	host := rawURL
+	if u, err := url.Parse(rawURL); err == nil {
+		host = strings.ToLower(u.Host)
+	}
+	gate := p.hostGate(host)
+	select {
+	case gate <- struct{}{}:
+	case <-ctx.Done():
+		return ""
+	}
+	defer func() { <-gate }()
+	if err := p.sleep(ctx, p.jitterDelay()); err != nil {
+		return ""
+	}
+	return p.status.BodySnippet(ctx, rawURL)
+}
+
+func (p *Pipeline) flagStage(ctx context.Context, links []models.OutboundLink) error {
+	bodies := make(map[string]string)
+	for i := range links {
+		l := &links[i]
+		if l.Status != models.StatusActive {
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		body, ok := bodies[l.TargetURL]
+		if !ok {
+			body = p.bodySnippet(ctx, l.TargetURL)
+			bodies[l.TargetURL] = body
+		}
+		l.Flags = DetectFlags(l.HttpCode, body, l.FinalURL, l.TargetURL)
+	}
+	return nil
 }
 
 func (p *Pipeline) jitterDelay() time.Duration {
@@ -579,6 +628,10 @@ func (p *Pipeline) RecheckLinks(ctx context.Context, linkIDs []int64) ([]models.
 			httpRes = p.checkOne(ctx, l.TargetURL)
 			haveHTTP = true
 			applyStatus(l, httpRes)
+			if p.checkFlags && l.Status == models.StatusActive {
+				body := p.bodySnippet(ctx, l.TargetURL)
+				l.Flags = DetectFlags(l.HttpCode, body, l.FinalURL, l.TargetURL)
+			}
 			if l.JobID == p.jobID {
 				p.mu.Lock()
 				p.rememberHTTP(l.TargetURL, httpRes)
@@ -629,16 +682,13 @@ func (p *Pipeline) RecheckLinks(ctx context.Context, linkIDs []int64) ([]models.
 
 func (p *Pipeline) recheckAvailability(ctx context.Context, l *models.OutboundLink, httpRes StatusResult, haveHTTP bool) (models.DomainAvailability, error) {
 	root := l.TargetRootDomain
-	cache, fresh, err := p.store.GetDomainIntelCache(ctx, root)
+	cache, _, err := p.store.GetDomainIntelCache(ctx, root)
 	if err != nil {
 		return models.AvailUnchecked, fmt.Errorf("checker: read domain cache %s: %w", root, err)
 	}
 	dnsHasNS := NSUnknown
 	if haveHTTP && httpRes.DeadVerified {
 		dnsHasNS = httpRes.DNSHasNS
-	}
-	if fresh && !(cache.DomainAvailability == models.AvailAvailable && l.Status != models.StatusDeadDomain) {
-		return cache.DomainAvailability, nil
 	}
 	res, err := p.whois.CheckDomain(ctx, DomainCheck{
 		RootDomain: root,

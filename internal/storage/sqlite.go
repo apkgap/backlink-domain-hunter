@@ -255,6 +255,10 @@ func Open(path string, opts ...Option) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("storage: run migrations: %w", err)
 	}
+	if err := ensureLinkColumns(ctx, db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("storage: migrate outbound_links columns: %w", err)
+	}
 
 	s := &Store{
 		db:            db,
@@ -267,6 +271,43 @@ func Open(path string, opts ...Option) (*Store, error) {
 	}
 	go s.writerLoop()
 	return s, nil
+}
+
+func ensureLinkColumns(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, "PRAGMA table_info(outbound_links)")
+	if err != nil {
+		return fmt.Errorf("storage: read outbound_links schema: %w", err)
+	}
+	existing := make(map[string]bool)
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull int
+		var dflt sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			rows.Close()
+			return fmt.Errorf("storage: scan outbound_links schema: %w", err)
+		}
+		existing[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return fmt.Errorf("storage: iterate outbound_links schema: %w", err)
+	}
+	rows.Close()
+	for _, col := range []struct{ name, ddl string }{
+		{"context_text", "ALTER TABLE outbound_links ADD COLUMN context_text TEXT NOT NULL DEFAULT ''"},
+		{"flags", "ALTER TABLE outbound_links ADD COLUMN flags TEXT NOT NULL DEFAULT ''"},
+	} {
+		if existing[col.name] {
+			continue
+		}
+		if _, err := db.ExecContext(ctx, col.ddl); err != nil {
+			return fmt.Errorf("storage: add column %s: %w", col.name, err)
+		}
+	}
+	return nil
 }
 
 // Close flushes every pending write, stops the writer goroutine and closes
@@ -725,14 +766,14 @@ func (s *Store) QueueRemaining(ctx context.Context, jobID int64) (int, error) {
 const linkColumns = `id, job_id, scanned_at, source_root_domain, source_url,
 	target_host, target_root_domain, target_url, final_url, anchor_text,
 	placement, link_type, rel, http_code, status, domain_availability,
-	wayback_first_seen, wayback_snapshots, error_message`
+	wayback_first_seen, wayback_snapshots, error_message, context_text, flags`
 
 func scanLink(row interface{ Scan(dest ...any) error }) (models.OutboundLink, error) {
 	var l models.OutboundLink
 	err := row.Scan(&l.ID, &l.JobID, &l.ScannedAt, &l.SourceRootDomain, &l.SourceURL,
 		&l.TargetHost, &l.TargetRootDomain, &l.TargetURL, &l.FinalURL, &l.AnchorText,
 		&l.Placement, &l.LinkType, &l.Rel, &l.HttpCode, &l.Status, &l.DomainAvailability,
-		&l.WaybackFirstSeen, &l.WaybackSnapshots, &l.ErrorMessage)
+		&l.WaybackFirstSeen, &l.WaybackSnapshots, &l.ErrorMessage, &l.ContextText, &l.Flags)
 	return l, err
 }
 
@@ -740,8 +781,8 @@ const upsertLinkSQL = `INSERT INTO outbound_links (
 	job_id, scanned_at, source_root_domain, source_url, target_host,
 	target_root_domain, target_url, final_url, anchor_text, placement,
 	link_type, rel, http_code, status, domain_availability,
-	wayback_first_seen, wayback_snapshots, error_message
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	wayback_first_seen, wayback_snapshots, error_message, context_text, flags
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(job_id, source_url, target_url) DO UPDATE SET
 	scanned_at = excluded.scanned_at,
 	source_root_domain = excluded.source_root_domain,
@@ -757,7 +798,9 @@ ON CONFLICT(job_id, source_url, target_url) DO UPDATE SET
 	domain_availability = excluded.domain_availability,
 	wayback_first_seen = excluded.wayback_first_seen,
 	wayback_snapshots = excluded.wayback_snapshots,
-	error_message = excluded.error_message`
+	error_message = excluded.error_message,
+	context_text = excluded.context_text,
+	flags = excluded.flags`
 
 // UpsertOutboundLinks inserts links, or updates the existing row when
 // (job_id, source_url, target_url) already exists. Empty enum fields are
@@ -794,7 +837,7 @@ func (s *Store) UpsertOutboundLinks(ctx context.Context, links []models.Outbound
 				l.TargetHost, l.TargetRootDomain, l.TargetURL, l.FinalURL, l.AnchorText,
 				string(l.Placement), l.LinkType, l.Rel, l.HttpCode, string(l.Status),
 				string(l.DomainAvailability), l.WaybackFirstSeen, l.WaybackSnapshots,
-				l.ErrorMessage); err != nil {
+				l.ErrorMessage, l.ContextText, l.Flags); err != nil {
 				return fmt.Errorf("storage: upsert link %q: %w", l.TargetURL, err)
 			}
 		}

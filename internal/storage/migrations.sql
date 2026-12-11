@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS outbound_links (
     wayback_first_seen  TEXT NOT NULL DEFAULT '',
     wayback_snapshots   INTEGER NOT NULL DEFAULT 0,
     error_message       TEXT NOT NULL DEFAULT '',
+    context_text        TEXT NOT NULL DEFAULT '',
+    flags               TEXT NOT NULL DEFAULT '',
     UNIQUE(job_id, source_url, target_url)
 );
 CREATE INDEX IF NOT EXISTS idx_links_job_status ON outbound_links(job_id, status);

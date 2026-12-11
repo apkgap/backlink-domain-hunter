@@ -56,6 +56,7 @@ func TestInvalidateHTTPDoneForcesRecheck(t *testing.T) {
 		WithStatusChecker(NewStatusChecker(WithStatusHTTPClient(srv.Client()))),
 		WithWhoisChecks(false),
 		WithWaybackChecks(false),
+		WithFlagChecks(false),
 		WithPipelineSleeper(noopSleeper),
 	)
 	t.Cleanup(p.Close)

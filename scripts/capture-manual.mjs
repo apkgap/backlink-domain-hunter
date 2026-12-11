@@ -143,6 +143,22 @@ const SCENARIOS = {
   recheck: [{ click: "2026-12-11" }, { selector: 'tbody tr input[type="checkbox"], tbody tr [role="checkbox"]' }],
   livelog: [{ click: "2026-12-11" }, { click: "Live Log" }],
   export: [{ click: "2026-12-11" }, { click: "Export Excel" }],
+  details: [{ click: "2026-12-11" }, { selector: 'button[aria-label^="Details for"]' }],
+  "exclude-parked": [
+    { click: "2026-12-11" },
+    {
+      eval: `
+(() => {
+  const label = Array.from(document.querySelectorAll('*')).find((el) => el.children.length === 0 && (el.textContent || '').trim() === 'Exclude parked');
+  if (!label) return 'MISSING:Exclude parked label';
+  const scope = label.closest('div') || label.parentElement;
+  const sw = scope && scope.querySelector('button[role="switch"]');
+  if (!sw) return 'MISSING:Exclude parked switch';
+  sw.click();
+  return 'CLICKED:Exclude parked';
+})()`,
+    },
+  ],
 }
 
 const EXPECTED_TAB = {

@@ -202,6 +202,14 @@ anchor ยาวเกินคอลัมน์จะถูกตัดปล�
 ปุ่มแสดง **ทุกแถว** — เป็นเครื่องมือค้นคว้าใช้ได้ทุกโดเมน (`docs/05` §3.3)
 แถว `domainAvailability = AVAILABLE` หรือ `status = DEAD_DOMAIN` ถูกเน้นด้วย badge เพื่อชี้เป้าหมายล่า แต่ปุ่มไม่ซ่อน (เดิม gate ไว้เฉพาะสองสถานะนี้ ทำให้คอลัมน์ Actions ว่างเป็นส่วนใหญ่ — แก้ตามคำขอผู้ใช้)
 
+**ปุ่ม Details (ไอคอนเอกสาร)** เปิด drawer ขวาแสดง: ข้อความรอบลิงก์แบบเต็ม ("ทำไมเขาลิงก์"), flags, anchor, URL ต้นทาง/ปลายทาง, status/availability — ใช้ร่าง pitch แทนลิงก์หรือตัดสินใจซื้อ
+
+**Flags badges** (parked / soft404 / hijack) โผล่ใต้ status เมื่อตรวจเจอ: parked = หน้า raoขายโดเมน; soft404 = ตอบ 200 แต่เนื้อหาบอก not found; hijack = chain จบที่ home/parking ของ root อื่น — ทั้งสาม **ไม่เปลี่ยน status** แต่เตือนว่าอย่าเชื่อ 200 ตรงๆ
+
+![drawer รายละเอียดลิงก์](img/details.png)
+
+*ภาพ: drawer ขวา — Context แบบเต็ม, Flags, Anchor, Source/Target URL, Status/Availability*
+
 | ไอคอน | เปิดอะไร (`docs/05` §3.3, `frontend/src/lib/quick-actions.ts`) | หมายเหตุ |
 | :-- | :-- | :-- |
 | นาฬิกาย้อนเวลา (Wayback history) | `https://web.archive.org/web/*/{targetRootDomain}` | ดูประวัติเนื้อหาทั้งโดเมน |

@@ -21,6 +21,7 @@ import {
   GlobeIcon,
   HistoryIcon,
   InboxIcon,
+  InfoIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -61,12 +62,21 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { LinksFilterBar } from "@/components/table/LinksFilterBar";
 import {
   AvailabilityBadge,
+  FlagsBadges,
   LinkStatusBadge,
   LinkTypeBadge,
   PlacementBadge,
+  hasParkedFlag,
 } from "@/components/table/StatusBadges";
 import type { OutboundLink } from "@/lib/types";
 import {
@@ -122,7 +132,89 @@ function SortableHead({
   );
 }
 
-function QuickActions({ row }: { row: OutboundLink }) {
+function DetailField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="text-sm">{children}</div>
+    </div>
+  );
+}
+
+function LinkDetailDrawer({
+  row,
+  open,
+  onOpenChange,
+}: {
+  row: OutboundLink;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right">
+        <SheetHeader>
+          <SheetTitle>{row.targetRootDomain}</SheetTitle>
+          <SheetDescription>
+            Why they linked, plus link health details.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+          <DetailField label="Context — why they linked">
+            {row.contextText ? (
+              <p className="whitespace-pre-wrap">{row.contextText}</p>
+            ) : (
+              <span className="text-muted-foreground">
+                No surrounding text captured.
+              </span>
+            )}
+          </DetailField>
+          <DetailField label="Flags">
+            {row.flags ? (
+              <FlagsBadges flags={row.flags} />
+            ) : (
+              <span className="text-muted-foreground">None</span>
+            )}
+          </DetailField>
+          <DetailField label="Anchor text">
+            {row.anchorText || "—"}
+          </DetailField>
+          <DetailField label="Source URL">
+            <span className="break-all">{row.sourceUrl}</span>
+          </DetailField>
+          <DetailField label="Target URL">
+            <span className="break-all">{row.targetUrl}</span>
+          </DetailField>
+          {row.finalUrl ? (
+            <DetailField label="Final URL">
+              <span className="break-all">{row.finalUrl}</span>
+            </DetailField>
+          ) : null}
+          <DetailField label="Status">
+            <LinkStatusBadge status={row.status} />
+          </DetailField>
+          <DetailField label="Availability">
+            <AvailabilityBadge availability={row.domainAvailability} />
+          </DetailField>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function QuickActions({
+  row,
+  onDetails,
+}: {
+  row: OutboundLink;
+  onDetails: () => void;
+}) {
   const domain = row.targetRootDomain;
 
   async function copyDomain() {
@@ -143,6 +235,19 @@ function QuickActions({ row }: { row: OutboundLink }) {
 
   return (
     <div className="flex items-center justify-end gap-0.5">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Details for ${domain}`}
+            onClick={onDetails}
+          >
+            <InfoIcon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>View context and link details</TooltipContent>
+      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -209,6 +314,7 @@ function LinkRow({ row }: { row: OutboundLink }) {
   const selectedIds = useScanStore((s) => s.selectedIds);
   const toggleRow = useScanStore((s) => s.toggleRow);
   const selected = selectedIds.includes(row.id);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   return (
     <TableRow data-state={selected ? "selected" : undefined}>
@@ -227,6 +333,18 @@ function LinkRow({ row }: { row: OutboundLink }) {
           <span className="truncate text-xs text-muted-foreground" title={row.targetUrl}>
             {row.anchorText ? `“${row.anchorText}”` : row.targetUrl}
           </span>
+          {row.contextText ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="truncate text-xs text-muted-foreground">
+                  {row.contextText}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-80">
+                {row.contextText}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
         </div>
       </TableCell>
       <TableCell className="max-w-64">
@@ -251,18 +369,21 @@ function LinkRow({ row }: { row: OutboundLink }) {
         {row.httpCode > 0 ? row.httpCode : "—"}
       </TableCell>
       <TableCell>
-        {row.errorMessage ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <LinkStatusBadge status={row.status} />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{row.errorMessage}</TooltipContent>
-          </Tooltip>
-        ) : (
-          <LinkStatusBadge status={row.status} />
-        )}
+        <div className="flex flex-col items-start gap-1">
+          {row.errorMessage ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <LinkStatusBadge status={row.status} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{row.errorMessage}</TooltipContent>
+            </Tooltip>
+          ) : (
+            <LinkStatusBadge status={row.status} />
+          )}
+          <FlagsBadges flags={row.flags} />
+        </div>
       </TableCell>
       <TableCell>
         <AvailabilityBadge availability={row.domainAvailability} />
@@ -288,8 +409,13 @@ function LinkRow({ row }: { row: OutboundLink }) {
         )}
       </TableCell>
       <TableCell>
-        <QuickActions row={row} />
+        <QuickActions row={row} onDetails={() => setDetailOpen(true)} />
       </TableCell>
+      <LinkDetailDrawer
+        row={row}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+      />
     </TableRow>
   );
 }
@@ -367,14 +493,18 @@ export function LinksDataTable() {
   const setPageRowsSelected = useScanStore((s) => s.setPageRowsSelected);
   const resetFilters = useScanStore((s) => s.resetFilters);
   const setNewScanOpen = useScanStore((s) => s.setNewScanOpen);
+  const excludeParked = useScanStore((s) => s.excludeParked);
 
   const totalPages = useScanStore(selectTotalPages);
   const [jumpValue, setJumpValue] = useState("");
 
   const items = links?.items ?? [];
+  const visibleItems = excludeParked
+    ? items.filter((row) => !hasParkedFlag(row.flags))
+    : items;
   const totalCount = links?.totalCount ?? 0;
   const pageItems = paginationWindow(page, totalPages);
-  const pageIds = items.map((row) => row.id);
+  const pageIds = visibleItems.map((row) => row.id);
   const allPageSelected =
     pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
   const somePageSelected =
@@ -458,7 +588,7 @@ export function LinksDataTable() {
               <TableBody>
                 {links == null && linksLoading ? (
                   <SkeletonRows />
-                ) : items.length === 0 ? (
+                ) : visibleItems.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={COLUMNS}>
                       <Empty>
@@ -482,7 +612,7 @@ export function LinksDataTable() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  items.map((row) => <LinkRow key={row.id} row={row} />)
+                  visibleItems.map((row) => <LinkRow key={row.id} row={row} />)
                 )}
               </TableBody>
             </Table>

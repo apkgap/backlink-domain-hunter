@@ -111,6 +111,14 @@ func TestContractMirror(t *testing.T) {
 		if props, ok := ifaces["LinkFilter"]; !ok || !props["preset"] {
 			t.Error("amendment LinkFilter.preset: TS interface LinkFilter has no preset property (docs/00 B23)")
 		}
+		for _, tag := range []string{"contextText", "flags"} {
+			if !slices.Contains(mirrorJSONTags(reflect.TypeFor[OutboundLink]()), tag) {
+				t.Errorf("amendment H/I: Go OutboundLink has no json tag %q (docs/00 §6)", tag)
+			}
+			if props, ok := ifaces["OutboundLink"]; !ok || !props[tag] {
+				t.Errorf("amendment H/I: TS interface OutboundLink has no %s property (docs/00 §6)", tag)
+			}
+		}
 	})
 
 	t.Run("recheck_updated_keeps_linkId_B29", func(t *testing.T) {

@@ -35,6 +35,9 @@ const badgeVariants = cva(
         warning: "border-transparent bg-status-warning/15 text-status-warning",
         info: "border-transparent bg-status-info/15 text-status-info",
         pending: "border-transparent bg-status-pending/15 text-status-pending",
+        parked: "border-transparent bg-status-parked/15 text-status-parked",
+        soft404: "border-transparent bg-status-soft404/15 text-status-soft404",
+        hijack: "border-transparent bg-status-hijack/15 text-status-hijack",
       },
     },
     defaultVariants: {

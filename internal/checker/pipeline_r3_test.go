@@ -37,6 +37,7 @@ func TestPipelineDefaultJitterBoundsAndHostGate(t *testing.T) {
 		WithStatusChecker(NewStatusChecker(WithStatusHTTPClient(srv.Client()))),
 		WithWhoisChecks(false),
 		WithWaybackChecks(false),
+		WithFlagChecks(false),
 		WithCheckWorkers(4),
 		WithPipelineSleeper(func(ctx context.Context, d time.Duration) error {
 			mu.Lock()

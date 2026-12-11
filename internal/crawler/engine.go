@@ -538,6 +538,7 @@ func (e *Engine) processEntry(ctx context.Context, rs *crawlRun, entry storage.Q
 				Placement:          l.Placement,
 				LinkType:           l.LinkType,
 				Rel:                l.Rel,
+				ContextText:        l.ContextText,
 				Status:             models.StatusPending,
 				DomainAvailability: models.AvailUnchecked,
 			})

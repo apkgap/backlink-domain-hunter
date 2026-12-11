@@ -261,6 +261,22 @@ const sims = new Map<number, RunningSim>();
 let attached = false;
 let handlerCount = 0;
 
+function mockContextText(anchor: string, root: string): string {
+  const templates = [
+    `In this section the editor cites ${anchor} as a reference, noting that ${root} originally published the material this article relies on for its recommendations.`,
+    `Readers looking for ${anchor} can follow the link to ${root}; the surrounding paragraph explains why it was cited as a trusted source before the site lapsed.`,
+    `The discussion points to ${anchor} and links out to ${root} for the original details, further reading and the primary data behind this summary.`,
+  ];
+  const text = templates[anchor.length % templates.length];
+  const words = text.split(" ");
+  let out = "";
+  for (const w of words) {
+    if ((out + " " + w).trim().length > 200) break;
+    out = (out + " " + w).trim();
+  }
+  return out;
+}
+
 function makeLink(
   jobId: number,
   sourceRoot: string,
@@ -291,26 +307,33 @@ function makeLink(
           waybackSnapshots: int(2, 100),
         }
       : { waybackFirstSeen: "", waybackSnapshots: 0 };
+  const sourcePath = pick(PATHS);
+  const anchorText = pick(ANCHORS);
+  const relValue = nofollow
+    ? pick(["nofollow", "noopener sponsored", "nofollow ugc"])
+    : "-";
   return {
     id: nextLinkId++,
     jobId,
     scannedAt,
     sourceRootDomain: sourceRoot,
-    sourceUrl: `https://www.${sourceRoot}${pick(PATHS)}`,
+    sourceUrl: `https://www.${sourceRoot}${sourcePath}`,
     targetHost: host,
     targetRootDomain: root,
     targetUrl,
     finalUrl:
       status === "REDIRECT" ? `https://${root}/new-home` : "",
-    anchorText: pick(ANCHORS),
+    anchorText,
     placement,
     linkType: nofollow ? "nofollow" : "dofollow",
-    rel: nofollow ? pick(["nofollow", "noopener sponsored", "nofollow ugc"]) : "-",
+    rel: relValue,
     httpCode: httpCodeFor(status),
     status,
     domainAvailability: availability,
     ...wayback,
     errorMessage: errorFor(status),
+    contextText: mockContextText(anchorText, root),
+    flags: "",
   };
 }
 
@@ -374,7 +397,7 @@ let seeded = false;
 function ensureSeeded() {
   if (seeded) return;
   seeded = true;
-  seedJob(
+  const job1 = seedJob(
     1,
     "https://www.siamtechblog.co.th/",
     "COMPLETED",
@@ -383,6 +406,34 @@ function ensureSeeded() {
     132,
     132,
   );
+  const parkedRow: OutboundLink = {
+    id: nextLinkId++,
+    jobId: 1,
+    scannedAt: "2026-12-10T11:00:00Z",
+    sourceRootDomain: "siamtechblog.co.th",
+    sourceUrl: "https://www.siamtechblog.co.th/blog/expired-domain-guide",
+    targetHost: "www.parked-example.com",
+    targetRootDomain: "parked-example.com",
+    targetUrl: "https://www.parked-example.com/blog/best-seo-tools-2026",
+    finalUrl: "",
+    anchorText: "expired domain list",
+    placement: "CONTENT",
+    linkType: "dofollow",
+    rel: "-",
+    httpCode: 200,
+    status: "ACTIVE_200",
+    domainAvailability: "TAKEN",
+    waybackFirstSeen: "",
+    waybackSnapshots: 0,
+    errorMessage: "",
+    contextText:
+      "The roundup of expired domain list resources points readers to this site for the original catalog; the editor cited it as a handy reference before it lapsed.",
+    flags: "parked",
+  };
+  const job1Links = linksByJob.get(1) ?? [];
+  job1Links.push(parkedRow);
+  linksByJob.set(1, job1Links);
+  recomputeCounters(job1, job1Links);
   seedJob(
     2,
     "https://marketingoops.com/",

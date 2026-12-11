@@ -152,6 +152,7 @@ func TestHTTPStagePerHostGateAndJitter(t *testing.T) {
 		WithStatusChecker(NewStatusChecker(WithStatusHTTPClient(srv.Client()))),
 		WithWhoisChecks(false),
 		WithWaybackChecks(false),
+		WithFlagChecks(false),
 		WithCheckWorkers(10),
 		WithCheckDelayRange(5, 10),
 		WithPipelineSleeper(func(ctx context.Context, d time.Duration) error {

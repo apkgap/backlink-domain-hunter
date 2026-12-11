@@ -99,7 +99,7 @@ func TestPipelineHTTPDedupPerJob(t *testing.T) {
 
 	s := newTestStore(t)
 	jobID := newTestJob(t, s)
-	p := NewPipeline(s, jobID)
+	p := NewPipeline(s, jobID, WithFlagChecks(false))
 	t.Cleanup(p.Close)
 
 	// Three links share one target_url; B19 requires a single HTTP check.
@@ -534,15 +534,15 @@ func TestRecheckDeadRowCanBecomeAvailable(t *testing.T) {
 	}
 }
 
-func TestRecheckRespectsFreshCache(t *testing.T) {
+func TestRecheckForceFreshIgnoresCache(t *testing.T) {
 	s := newTestStore(t)
 	jobID := newTestJob(t, s)
 	ctx := context.Background()
 
 	if err := s.SetDomainIntelCache(ctx, storage.DomainIntel{
 		RootDomain:         "example.com",
-		DNSHasNS:           NSPresent,
-		DomainAvailability: models.AvailTaken,
+		DNSHasNS:           NSAbsent,
+		DomainAvailability: models.AvailAvailable,
 		WhoisSource:        WhoisSourceRDAP,
 		CheckedAt:          time.Now(),
 	}); err != nil {
@@ -555,7 +555,7 @@ func TestRecheckRespectsFreshCache(t *testing.T) {
 	var rdapHits atomic.Int32
 	rdap := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rdapHits.Add(1)
-		w.WriteHeader(http.StatusNotFound)
+		w.WriteHeader(http.StatusOK)
 	}))
 	defer rdap.Close()
 
@@ -567,8 +567,11 @@ func TestRecheckRespectsFreshCache(t *testing.T) {
 	rows := queryAll(t, s, jobID)
 
 	p := NewPipeline(s, jobID,
-		WithWhoisChecker(NewWhoisChecker(WithRDAPEndpoint(rdap.URL), WithWhoisLimiter(fastLimiter()))),
+		WithStatusChecker(NewStatusChecker(WithStatusHTTPClient(statusSrv.Client()))),
+		WithWhoisChecker(NewWhoisChecker(WithRDAPEndpoint(rdap.URL), WithWhoisHTTPClient(rdap.Client()), WithWhoisLimiter(fastLimiter()))),
 		WithWaybackChecks(false),
+		WithFlagChecks(false),
+		WithPipelineSleeper(noopSleeper),
 	)
 	t.Cleanup(p.Close)
 
@@ -576,11 +579,11 @@ func TestRecheckRespectsFreshCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rdapHits.Load() != 0 {
-		t.Fatal("recheck fired RDAP despite a fresh cache (B7)")
+	if rdapHits.Load() != 1 {
+		t.Fatalf("force-fresh recheck must re-run availability despite a fresh cache (amendment G); RDAP hits = %d, want 1", rdapHits.Load())
 	}
 	if payloads[0].DomainAvailability != models.AvailTaken {
-		t.Fatalf("availability = %q, want TAKEN from fresh cache", payloads[0].DomainAvailability)
+		t.Fatalf("availability = %q, want TAKEN from fresh RDAP 200, not the cached AVAILABLE", payloads[0].DomainAvailability)
 	}
 }
 

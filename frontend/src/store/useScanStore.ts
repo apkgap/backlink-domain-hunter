@@ -117,6 +117,7 @@ interface ScanStore {
   exporting: "excel" | "json" | null;
   controlPending: boolean;
   initStarted: boolean;
+  excludeParked: boolean;
 
   // actions
   init: () => Promise<void>;
@@ -146,6 +147,7 @@ interface ScanStore {
   pushLog: (l: LogPayload) => void;
   clearLogs: () => void;
   applyRecheckUpdate: (u: RecheckRowUpdate) => void;
+  toggleExcludeParked: () => void;
 }
 
 function buildFilter(s: ScanStore): LinkFilter {
@@ -222,6 +224,7 @@ export const useScanStore = create<ScanStore>((set, get) => ({
   exporting: null,
   controlPending: false,
   initStarted: false,
+  excludeParked: false,
 
   init: async () => {
     if (get().initStarted) return;
@@ -575,6 +578,9 @@ export const useScanStore = create<ScanStore>((set, get) => ({
       void get().loadJobs(); // sync counters after recheck
     }
   },
+
+  toggleExcludeParked: () =>
+    set((s) => ({ excludeParked: !s.excludeParked })),
 }));
 
 export function selectTotalPages(s: {

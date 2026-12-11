@@ -105,6 +105,8 @@ type OutboundLink struct {
 	WaybackFirstSeen   string             `json:"waybackFirstSeen"` // เช่น "2018-04-12" หรือ ""
 	WaybackSnapshots   int                `json:"waybackSnapshots"`
 	ErrorMessage       string             `json:"errorMessage"`
+	ContextText        string             `json:"contextText"`
+	Flags              string             `json:"flags"`
 }
 
 type LinkFilter struct {

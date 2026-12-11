@@ -300,6 +300,13 @@ status = 'BLOCKED_WAF'  OR  domain_availability = 'MANUAL_CHECK'
 | 📋 (Copy) | **Copy domain** | คัดลอกชื่อโดเมนลง clipboard | clipboard (มี toast `Copied …`) |
 | 🔗 (ExternalLink) | **Ahrefs checker** | คัดลอกโดเมน **แล้ว** เปิด Ahrefs Free Backlink Checker | clipboard + เปิดภายนอก |
 | 🌐 (Globe) | **Registrar check** | เปิดหน้าเช็ก/จดโดเมน | เปิดเบราว์เซอร์ภายนอก |
+| 📄 (Details) | **Drawer รายละเอียด** | เปิด panel ขวา: context แบบเต็ม, flags, anchor, URLs, status | ในแอป |
+
+**สวิตช์ Exclude parked** ในแถบกรอง: ซ่อนแถวที่ติด flag `parked` (หน้า raoขายโดเมน) ออกจากหน้าปัจจุบัน — กรองฝั่ง client บนหน้าปัจจุบัน (จำนวนหน้า/ตัวนับยังจาก server); ปิดสวิตช์แล้วแถวกลับมา
+
+![สวิตช์ Exclude parked](img/exclude-parked.png)
+
+*ภาพ: เปิดสวิตช์ Exclude parked — แถว parked-example.com หายจากหน้าปัจจุบัน*
 
 รายละเอียดแต่ละปุ่ม:
 

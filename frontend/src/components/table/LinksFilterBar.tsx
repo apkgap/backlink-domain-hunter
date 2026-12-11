@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { useScanStore } from "@/store/useScanStore";
 
 const ALL = "ALL";
@@ -100,6 +102,8 @@ export function LinksFilterBar() {
   const recheckSelected = useScanStore((s) => s.recheckSelected);
   const rechecking = useScanStore((s) => s.rechecking);
   const activeJobId = useScanStore((s) => s.activeJobId);
+  const excludeParked = useScanStore((s) => s.excludeParked);
+  const toggleExcludeParked = useScanStore((s) => s.toggleExcludeParked);
 
   // Debounced search: typing stays local, the store re-queries after 300 ms.
   // lastPushed distinguishes our own pushes from external changes (Reset),
@@ -182,6 +186,16 @@ export function LinksFilterBar() {
       >
         Reset
       </Button>
+      <div className="flex items-center gap-2">
+        <Switch
+          id="exclude-parked"
+          checked={excludeParked}
+          onCheckedChange={() => toggleExcludeParked()}
+        />
+        <Label htmlFor="exclude-parked" className="text-sm font-normal">
+          Exclude parked
+        </Label>
+      </div>
       <div className="ml-auto flex items-center gap-2">
         {selectedIds.length > 0 && (
           <span className="text-sm text-muted-foreground tabular-nums">

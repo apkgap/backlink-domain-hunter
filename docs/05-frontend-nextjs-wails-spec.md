@@ -161,6 +161,9 @@ skill อยู่ที่ `.agents/skills/shadcn/` — อ่าน `SKILL.md`
 | `--status-manual` | `MANUAL_CHECK` | ต้องเช็กด้วยมือ |
 | `--status-active` | `ACTIVE_200`, `REDIRECT` | ปกติ |
 | `--status-boilerplate` | placement `BOILERPLATE`, `UNKNOWN` | เทา: ลิงก์นอกเนื้อหา |
+| `--status-parked` | flag `parked` | หน้า raoขายโดเมน (อย่าเชื่อ 200) |
+| `--status-soft404` | flag `soft404` | ตอบ 200 แต่เนื้อหา not found |
+| `--status-hijack` | flag `hijack` | chain จบที่ home/parking ของ root อื่น |
 
 กฎ: `Badge` เป็นตัวแสดงสีของสถานะ; ห้าม raw palette; ถ้าต้องเพิ่มสีใหม่ให้เพิ่ม variable ในไฟล์เดิมและลงทะเบียนใน `@theme inline`
 

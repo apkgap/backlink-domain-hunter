@@ -40,6 +40,7 @@ func TestAppPipelineDelayDefaultsAndExplicit(t *testing.T) {
 				checker.WithStatusChecker(checker.NewStatusChecker(checker.WithStatusHTTPClient(srv.Client()))),
 				checker.WithWhoisChecks(false),
 				checker.WithWaybackChecks(false),
+				checker.WithFlagChecks(false),
 				checker.WithPipelineSleeper(func(ctx context.Context, d time.Duration) error {
 					mu.Lock()
 					delays = append(delays, d)

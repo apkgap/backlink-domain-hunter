@@ -68,12 +68,14 @@
       * **Carve-out page builder:** token ที่สอง parts แรกเป็น `elementor`,`widget` (ครอบ `elementor-widget` และ `elementor-widget-*`) ไม่นำ part `widget` มาตัดสิน BOILERPLATE — parts อื่นใน token เดียวกัน (`nav`,`menu`) ยังจับตามปกติ (`elementor-widget-nav-menu` → BOILERPLATE; `elementor-widget-text-editor` → UNKNOWN)
   * **LinkType:** ตรวจ `rel` attribute หากมี `nofollow`, `sponsored`, หรือ `ugc` -> `"nofollow"` มิฉะนั้น -> `"dofollow"`
   * **AnchorText:** ดึง `strings.TrimSpace(a.Text())` หากว่างให้เช็ก `img[alt]` หรือ `aria-label` หรือ `title` หากยังว่างให้ใส่ `"[Image/No Anchor]"` (ตัดความยาวไม่เกิน 150 ตัวอักษร)
+  * **ContextText (amendment H):** เก็บข้อความรอบลิงก์ ~200 ตัวอักษรจาก block parent ที่ใกล้ที่สุด (p/li/td/div ที่มีข้อความ) ตัดขอบคำ; ใช้ตอบ "ทำไมเขาลิงก์" และร่าง pitch แทนลิงก์; ว่างได้ถ้าไม่มีข้อความรอบ
 
 ### 2.5 HTTP Status Checker (`internal/checker/status.go`)
 * ใช้ `http.Client` แยก Timeout = `10s`, Custom `CheckRedirect` (ติดตามสูงสุด 5 hops และบันทึก `FinalURL`; map สถานะจาก response สุดท้าย ติด `REDIRECT` เฉพาะเมื่อชนเพดาน 5 hops)
 * ตั้ง Header **ครบชุดแบบเบราว์เซอร์จริง** ทุกคำขอ HTTP ธรรมดา (fetcher, status checker, discovery): `User-Agent` Chrome/Windows ปัจจุบัน, `Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8`, `Accept-Language: th-TH,th;q=0.9,en-US;q=0.8,en;q=0.7`, `Sec-Fetch-Dest: document`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site: none`, `Sec-Fetch-User: ?1`, `Upgrade-Insecure-Requests: 1` + `sec-ch-ua` ที่ตรงรุ่น — ใช้ helper เดียวร่วมกัน ห้ามกระจาย literal (amendment รอบ 3)
 * **TLS fingerprint (amendment E):** ใช้ transport ที่ปลอม handshake แบบ Chrome (`refraction-networking/utls`, pure Go) เป็นค่าเริ่มต้นของ fetcher/status checker; ถ้า dial ล้มให้ fallback เป็น transport มาตรฐานอัตโนมัติและ log หนึ่งครั้ง; ฉีด transport สำหรับเทสต์ได้
 * **Challenge fallback (amendment F):** โหมดเริ่มต้น = `HYBRID`; เจอ 403/429/503 หรือ body หน้าด่าน ("Just a moment...", "Checking your browser", `cf-chl-`, `cf-mitigated`) แม้ได้ 200 → ส่ง URL นั้นเข้าคิว rod หนึ่งครั้ง; ยังเป็นหน้าด่านหลัง render → `BLOCKED_WAF`; โหมด `FAST_HTTP` ไม่ fallback แต่ต้อง label เป็น `BLOCKED_WAF` ห้ามเป็น `BROKEN_404`
+* **Parked / soft-404 / hijack flags (amendment I):** หลังได้ 200 ให้ตรวจ markers ของหน้า parked ("domain is for sale", "buy this domain", "parked free", sedo/afternic/parkingcrew), soft-404 (title/body บอก not found หรือ body เล็กผิดปกติ) และ hijack (chain จบที่ home/parking ของ root อื่นหรือเนื้อหาเปลี่ยน niche ชัดจาก anchor) → ตั้ง `flags` comma-list; **ไม่เปลี่ยน status** (ยัง ACTIVE_200) แต่ UI/export ต้องแสดง flag และ filter "exclude parked" ได้
 * **ลำดับการเช็ก:**
   1. ยิง `HEAD` ก่อน หากได้ `405`, `403`, หรือ `501` ให้ยิงซ้ำด้วย `GET` (อ่านเฉพาะ 32KB แรกแล้วปิด Body ทันทีเพื่อประหยัด Bandwidth)
   2. **Mapping ผลลัพธ์:**

@@ -111,6 +111,8 @@ export interface OutboundLink {
   /** months with a snapshot from one CDX query (collapse=timestamp:6, limit=100) → 0–100 (B13) */
   waybackSnapshots: number;
   errorMessage: string;
+  contextText: string;
+  flags: string;
 }
 
 export interface LinkFilter {

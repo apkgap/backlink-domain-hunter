@@ -87,6 +87,9 @@ var baseHeaders = []string{
 var availableHeaders = append(append([]string{}, baseHeaders...),
 	"Wayback Machine", "Ahrefs Free Checker")
 
+var allHeaders = append(append([]string{}, baseHeaders...),
+	"Context Text", "Flags")
+
 // linkRow renders one link in baseHeaders order.
 func linkRow(l models.OutboundLink) []any {
 	return []any{
@@ -100,6 +103,10 @@ func linkRow(l models.OutboundLink) []any {
 // availableRow adds the clickable Wayback + Ahrefs helper columns.
 func availableRow(l models.OutboundLink) []any {
 	return append(linkRow(l), waybackURL(l.TargetRootDomain), ahrefsCheckerURL)
+}
+
+func allRow(l models.OutboundLink) []any {
+	return append(linkRow(l), l.ContextText, l.Flags)
 }
 
 // WriteExcel exports job jobID to a styled .xlsx at path with exactly three
@@ -163,7 +170,7 @@ func WriteExcel(ctx context.Context, store LinkStore, jobID int64, path string) 
 	}
 	allRows := make([][]any, 0, len(all))
 	for _, l := range all {
-		allRows = append(allRows, linkRow(l))
+		allRows = append(allRows, allRow(l))
 	}
 
 	// Helper columns 20 (Wayback) and 21 (Ahrefs) are clickable hyperlinks.
@@ -173,7 +180,7 @@ func WriteExcel(ctx context.Context, store LinkStore, jobID int64, path string) 
 	if err := writeSheet(f, SheetBroken404, baseHeaders, brokenRows, tabColorBroken, nil); err != nil {
 		return fmt.Errorf("exporter: excel: %w", err)
 	}
-	if err := writeSheet(f, SheetAll, baseHeaders, allRows, tabColorAll, nil); err != nil {
+	if err := writeSheet(f, SheetAll, allHeaders, allRows, tabColorAll, nil); err != nil {
 		return fmt.Errorf("exporter: excel: %w", err)
 	}
 	// Remove the default sheet so the file has exactly the 3 contract sheets.

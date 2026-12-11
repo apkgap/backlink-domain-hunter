@@ -75,22 +75,24 @@ func classifyPlacementAttr(value string) (boilerplate, content bool) {
 }
 
 const (
-	maxAnchorRunes = 150
-	noAnchorText   = "[Image/No Anchor]"
+	maxAnchorRunes  = 150
+	maxContextRunes = 200
+	noAnchorText    = "[Image/No Anchor]"
 )
 
 // ExtractedLink is one classified <a href> found on a page. URL is absolute
 // (resolved against <base href> when present); Host is the lowercase target
 // hostname without port; RootDomain is its eTLD+1.
 type ExtractedLink struct {
-	URL        string
-	Host       string
-	RootDomain string
-	AnchorText string
-	Placement  models.LinkPlacement
-	LinkType   string // "dofollow" | "nofollow"
-	Rel        string // raw rel attribute, trimmed
-	Internal   bool   // target eTLD+1 == source eTLD+1
+	URL         string
+	Host        string
+	RootDomain  string
+	AnchorText  string
+	Placement   models.LinkPlacement
+	LinkType    string // "dofollow" | "nofollow"
+	Rel         string // raw rel attribute, trimmed
+	Internal    bool   // target eTLD+1 == source eTLD+1
+	ContextText string
 }
 
 // ExtractResult partitions the links of a page the way docs/04 §2.4
@@ -186,14 +188,15 @@ func ExtractLinks(html string, sourceURL string, cfg models.ScanConfig) (Extract
 		}
 		rel, _ := a.Attr("rel")
 		link := ExtractedLink{
-			URL:        abs.String(),
-			Host:       host,
-			RootDomain: root,
-			AnchorText: ExtractAnchorText(a),
-			Placement:  ClassifyPlacement(a),
-			LinkType:   ClassifyLinkType(rel),
-			Rel:        strings.TrimSpace(rel),
-			Internal:   root == sourceRoot,
+			URL:         abs.String(),
+			Host:        host,
+			RootDomain:  root,
+			AnchorText:  ExtractAnchorText(a),
+			Placement:   ClassifyPlacement(a),
+			LinkType:    ClassifyLinkType(rel),
+			Rel:         strings.TrimSpace(rel),
+			Internal:    root == sourceRoot,
+			ContextText: ExtractContextText(a),
 		}
 		if link.Internal {
 			res.Internal = append(res.Internal, link)
@@ -292,4 +295,39 @@ func ExtractAnchorText(a *goquery.Selection) string {
 		text = string(r[:maxAnchorRunes])
 	}
 	return text
+}
+
+func ExtractContextText(a *goquery.Selection) string {
+	var blockText string
+	a.Parents().EachWithBreak(func(_ int, p *goquery.Selection) bool {
+		n := p.Get(0)
+		if n == nil || n.Type != html.ElementNode {
+			return true
+		}
+		switch n.Data {
+		case "p", "li", "td", "div":
+			if txt := strings.TrimSpace(p.Text()); txt != "" {
+				blockText = txt
+				return false
+			}
+		}
+		return true
+	})
+	if blockText == "" {
+		return ""
+	}
+	return trimContextText(blockText, maxContextRunes)
+}
+
+func trimContextText(text string, max int) string {
+	text = strings.Join(strings.Fields(text), " ")
+	r := []rune(text)
+	if len(r) <= max {
+		return text
+	}
+	cut := string(r[:max])
+	if i := strings.LastIndex(cut, " "); i > 0 {
+		cut = cut[:i]
+	}
+	return strings.TrimSpace(cut)
 }

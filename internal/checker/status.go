@@ -303,6 +303,28 @@ func (s *StatusChecker) setHeaders(req *http.Request) {
 	req.Header.Set("User-Agent", s.userAgent)
 }
 
+func (s *StatusChecker) BodySnippet(ctx context.Context, rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return ""
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return ""
+	}
+	s.setHeaders(req)
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return ""
+	}
+	buf, _ := io.ReadAll(io.LimitReader(resp.Body, getFallbackBodyLimit))
+	return string(buf)
+}
+
 // dnsVerifyChain runs after the first DNS not-found failure: 2 retry rounds
 // dnsRetryDelay apart, then net.LookupNS(root). DEAD_DOMAIN requires both the
 // persistent not-found failure and confirmed absence of NS records (B15).
