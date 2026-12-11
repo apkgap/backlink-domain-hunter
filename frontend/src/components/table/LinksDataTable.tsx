@@ -76,6 +76,7 @@ import {
   LinkStatusBadge,
   LinkTypeBadge,
   PlacementBadge,
+  ScoreBadge,
   hasParkedFlag,
 } from "@/components/table/StatusBadges";
 import type { OutboundLink } from "@/lib/types";
@@ -94,7 +95,7 @@ import {
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const COLUMNS = 10;
+const COLUMNS = 11;
 
 function SortableHead({
   label,
@@ -181,6 +182,16 @@ function LinkDetailDrawer({
             ) : (
               <span className="text-muted-foreground">None</span>
             )}
+          </DetailField>
+          <DetailField label="Domain score (0–100, not DR/DA)">
+            <div className="flex flex-col items-start gap-1">
+              <ScoreBadge score={row.score} reasons={row.scoreReasons} />
+              {row.scoreReasons ? (
+                <span className="break-all text-xs text-muted-foreground">
+                  {row.scoreReasons}
+                </span>
+              ) : null}
+            </div>
           </DetailField>
           <DetailField label="Anchor text">
             {row.anchorText || "—"}
@@ -346,6 +357,9 @@ function LinkRow({ row }: { row: OutboundLink }) {
             </Tooltip>
           ) : null}
         </div>
+      </TableCell>
+      <TableCell>
+        <ScoreBadge score={row.score} reasons={row.scoreReasons} />
       </TableCell>
       <TableCell className="max-w-64">
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -588,6 +602,7 @@ export function LinksDataTable() {
                     />
                   </TableHead>
                   <SortableHead label="Target" column="target_root_domain" />
+                  <SortableHead label="Score" column="score" />
                   <SortableHead label="Source" column="scanned_at" />
                   <TableHead>Placement</TableHead>
                   <TableHead>Type</TableHead>

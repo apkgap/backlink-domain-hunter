@@ -14,14 +14,15 @@ import (
 	"backlink-domain-hunter/internal/storage"
 )
 
-// contractJSONKeys are all 21 frozen OutboundLink JSON fields (docs/03 §1,
-// including amendment H contextText and amendment I flags).
+// contractJSONKeys are all 23 frozen OutboundLink JSON fields (docs/03 §1,
+// including amendment H contextText, amendment I flags and amendment J
+// score/scoreReasons).
 var contractJSONKeys = []string{
 	"id", "jobId", "scannedAt", "sourceRootDomain", "sourceUrl",
 	"targetHost", "targetRootDomain", "targetUrl", "finalUrl", "anchorText",
 	"placement", "linkType", "rel", "httpCode", "status",
 	"domainAvailability", "waybackFirstSeen", "waybackSnapshots", "errorMessage",
-	"contextText", "flags",
+	"contextText", "flags", "score", "scoreReasons",
 }
 
 func writeJSONFixture(t *testing.T, s *storage.Store, jobID int64) ([]byte, string) {

@@ -299,6 +299,8 @@ func ensureLinkColumns(ctx context.Context, db *sql.DB) error {
 	for _, col := range []struct{ name, ddl string }{
 		{"context_text", "ALTER TABLE outbound_links ADD COLUMN context_text TEXT NOT NULL DEFAULT ''"},
 		{"flags", "ALTER TABLE outbound_links ADD COLUMN flags TEXT NOT NULL DEFAULT ''"},
+		{"score", "ALTER TABLE outbound_links ADD COLUMN score INTEGER NOT NULL DEFAULT 0"},
+		{"score_reasons", "ALTER TABLE outbound_links ADD COLUMN score_reasons TEXT NOT NULL DEFAULT ''"},
 	} {
 		if existing[col.name] {
 			continue
@@ -766,14 +768,16 @@ func (s *Store) QueueRemaining(ctx context.Context, jobID int64) (int, error) {
 const linkColumns = `id, job_id, scanned_at, source_root_domain, source_url,
 	target_host, target_root_domain, target_url, final_url, anchor_text,
 	placement, link_type, rel, http_code, status, domain_availability,
-	wayback_first_seen, wayback_snapshots, error_message, context_text, flags`
+	wayback_first_seen, wayback_snapshots, error_message, context_text, flags,
+	score, score_reasons`
 
 func scanLink(row interface{ Scan(dest ...any) error }) (models.OutboundLink, error) {
 	var l models.OutboundLink
 	err := row.Scan(&l.ID, &l.JobID, &l.ScannedAt, &l.SourceRootDomain, &l.SourceURL,
 		&l.TargetHost, &l.TargetRootDomain, &l.TargetURL, &l.FinalURL, &l.AnchorText,
 		&l.Placement, &l.LinkType, &l.Rel, &l.HttpCode, &l.Status, &l.DomainAvailability,
-		&l.WaybackFirstSeen, &l.WaybackSnapshots, &l.ErrorMessage, &l.ContextText, &l.Flags)
+		&l.WaybackFirstSeen, &l.WaybackSnapshots, &l.ErrorMessage, &l.ContextText, &l.Flags,
+		&l.Score, &l.ScoreReasons)
 	return l, err
 }
 
@@ -781,8 +785,9 @@ const upsertLinkSQL = `INSERT INTO outbound_links (
 	job_id, scanned_at, source_root_domain, source_url, target_host,
 	target_root_domain, target_url, final_url, anchor_text, placement,
 	link_type, rel, http_code, status, domain_availability,
-	wayback_first_seen, wayback_snapshots, error_message, context_text, flags
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	wayback_first_seen, wayback_snapshots, error_message, context_text, flags,
+	score, score_reasons
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(job_id, source_url, target_url) DO UPDATE SET
 	scanned_at = excluded.scanned_at,
 	source_root_domain = excluded.source_root_domain,
@@ -800,7 +805,9 @@ ON CONFLICT(job_id, source_url, target_url) DO UPDATE SET
 	wayback_snapshots = excluded.wayback_snapshots,
 	error_message = excluded.error_message,
 	context_text = excluded.context_text,
-	flags = excluded.flags`
+	flags = excluded.flags,
+	score = excluded.score,
+	score_reasons = excluded.score_reasons`
 
 // UpsertOutboundLinks inserts links, or updates the existing row when
 // (job_id, source_url, target_url) already exists. Empty enum fields are
@@ -837,7 +844,7 @@ func (s *Store) UpsertOutboundLinks(ctx context.Context, links []models.Outbound
 				l.TargetHost, l.TargetRootDomain, l.TargetURL, l.FinalURL, l.AnchorText,
 				string(l.Placement), l.LinkType, l.Rel, l.HttpCode, string(l.Status),
 				string(l.DomainAvailability), l.WaybackFirstSeen, l.WaybackSnapshots,
-				l.ErrorMessage, l.ContextText, l.Flags); err != nil {
+				l.ErrorMessage, l.ContextText, l.Flags, l.Score, l.ScoreReasons); err != nil {
 				return fmt.Errorf("storage: upsert link %q: %w", l.TargetURL, err)
 			}
 		}
@@ -858,7 +865,7 @@ func escapeLike(s string) string {
 // clamped to 1–100; Page is 1-indexed). Preset="NEEDS_ATTENTION" adds
 // (status='BLOCKED_WAF' OR domain_availability='MANUAL_CHECK') (B23); all
 // other filters combine with AND. SortBy is whitelisted to scanned_at /
-// status / target_root_domain and SortDir to asc / desc.
+// status / target_root_domain / score and SortDir to asc / desc.
 func (s *Store) QueryLinks(ctx context.Context, f models.LinkFilter) (models.PaginatedLinks, error) {
 	pageSize := f.PageSize
 	if pageSize <= 0 {
@@ -919,7 +926,7 @@ func (s *Store) QueryLinks(ctx context.Context, f models.LinkFilter) (models.Pag
 
 	sortCol := "scanned_at"
 	switch f.SortBy {
-	case "", "scanned_at", "status", "target_root_domain":
+	case "", "scanned_at", "status", "target_root_domain", "score":
 		if f.SortBy != "" {
 			sortCol = f.SortBy
 		}
@@ -986,6 +993,28 @@ func (s *Store) GetLinksByIDs(ctx context.Context, ids []int64) ([]models.Outbou
 		return nil, fmt.Errorf("storage: iterate links: %w", err)
 	}
 	return links, nil
+}
+
+func (s *Store) CountInboundByRoot(ctx context.Context, jobID int64) (map[string]int, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT target_root_domain, COUNT(*) FROM outbound_links WHERE job_id = ? GROUP BY target_root_domain`, jobID)
+	if err != nil {
+		return nil, fmt.Errorf("storage: count inbound by root: %w", err)
+	}
+	defer rows.Close()
+	counts := make(map[string]int)
+	for rows.Next() {
+		var root string
+		var n int
+		if err := rows.Scan(&root, &n); err != nil {
+			return nil, fmt.Errorf("storage: scan inbound count: %w", err)
+		}
+		counts[root] = n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("storage: iterate inbound counts: %w", err)
+	}
+	return counts, nil
 }
 
 // ---------------------------------------------------------------------------

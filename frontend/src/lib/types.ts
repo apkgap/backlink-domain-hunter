@@ -113,6 +113,8 @@ export interface OutboundLink {
   errorMessage: string;
   contextText: string;
   flags: string;
+  score: number;
+  scoreReasons: string;
 }
 
 export interface LinkFilter {
@@ -133,7 +135,7 @@ export interface LinkFilter {
   page: number;
   /** default: 50 (backend clamps 1–100; UI selector {50,100}) */
   pageSize: number;
-  /** "scanned_at" | "status" | "target_root_domain" */
+  /** "scanned_at" | "status" | "target_root_domain" | "score" */
   sortBy: string;
   /** "asc" | "desc" */
   sortDir: string;

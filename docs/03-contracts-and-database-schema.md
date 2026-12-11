@@ -116,6 +116,8 @@ type OutboundLink struct {
 	ErrorMessage       string             `json:"errorMessage"`
 	ContextText        string             `json:"contextText"`        // ข้อความรอบลิงก์ ~200 ตัวอักษร (amendment H)
 	Flags              string             `json:"flags"`              // comma list: parked,soft404,hijack (amendment I)
+	Score              int                `json:"score"`              // คะแนนโดเมน 0–100 อธิบายเหตุผลได้ (amendment J; ไม่ใช่ DR/DA)
+	ScoreReasons       string             `json:"scoreReasons"`       // semicolon list เช่น age=12y;months=41;injob=7;anchor=clean;flags=none;avail=AVAILABLE (amendment J)
 }
 
 type LinkFilter struct {
@@ -128,7 +130,7 @@ type LinkFilter struct {
 	Preset             string  `json:"preset"`             // "" | "NEEDS_ATTENTION" (= status='BLOCKED_WAF' OR domain_availability='MANUAL_CHECK')
 	Page               int     `json:"page"`               // 1-indexed
 	PageSize           int     `json:"pageSize"`           // default: 50 (clamp 1-100; UI selector {50,100})
-	SortBy             string  `json:"sortBy"`             // "scanned_at" | "status" | "target_root_domain"
+	SortBy             string  `json:"sortBy"`             // "scanned_at" | "status" | "target_root_domain" | "score" (amendment J)
 	SortDir            string  `json:"sortDir"`            // "asc" | "desc"
 }
 
@@ -202,6 +204,7 @@ type RecheckUpdatedPayload struct {
 
 ไฟล์นี้ฝังด้วย `//go:embed` ใน `internal/storage/sqlite.go` แล้วรันตอน Open (idempotent) ไม่มี DDL inline ที่อื่น
 ไฟล์ DB อยู่ที่ `os.UserConfigDir()/backlink-domain-hunter/app_data.db` (ห้ามวางข้าง `.exe` เพราะ `Program Files` เขียนไม่ได้)
+DB เก่าที่สร้างก่อน amendment H/I/J จะได้คอลัมน์ `context_text`, `flags`, `score`, `score_reasons` เพิ่มผ่าน guarded ALTER ตอน Open (`PRAGMA table_info(outbound_links)` แล้ว `ADD COLUMN` เฉพาะคอลัมน์ที่ขาด; ค่า default 0/'' ทำให้แถวเดิมอ่านได้ทันที) — idempotent เปิดซ้ำไม่ error
 
 ใช้ `modernc.org/sqlite` พร้อม Pragma ตอนเปิด Connection:
 ```sql
@@ -262,6 +265,8 @@ CREATE TABLE IF NOT EXISTS outbound_links (
     error_message       TEXT NOT NULL DEFAULT '',
     context_text        TEXT NOT NULL DEFAULT '',
     flags               TEXT NOT NULL DEFAULT '',
+    score               INTEGER NOT NULL DEFAULT 0,
+    score_reasons       TEXT NOT NULL DEFAULT '',
     UNIQUE(job_id, source_url, target_url)
 );
 CREATE INDEX IF NOT EXISTS idx_links_job_status ON outbound_links(job_id, status);

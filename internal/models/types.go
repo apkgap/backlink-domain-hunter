@@ -107,6 +107,8 @@ type OutboundLink struct {
 	ErrorMessage       string             `json:"errorMessage"`
 	ContextText        string             `json:"contextText"`
 	Flags              string             `json:"flags"`
+	Score              int                `json:"score"`
+	ScoreReasons       string             `json:"scoreReasons"`
 }
 
 type LinkFilter struct {
@@ -119,7 +121,7 @@ type LinkFilter struct {
 	Preset             string `json:"preset"`             // "" | "NEEDS_ATTENTION" (= status='BLOCKED_WAF' OR domain_availability='MANUAL_CHECK')
 	Page               int    `json:"page"`               // 1-indexed
 	PageSize           int    `json:"pageSize"`           // default: 50 (clamp 1-100; UI selector {50,100})
-	SortBy             string `json:"sortBy"`             // "scanned_at" | "status" | "target_root_domain"
+	SortBy             string `json:"sortBy"`             // "scanned_at" | "status" | "target_root_domain" | "score"
 	SortDir            string `json:"sortDir"`            // "asc" | "desc"
 }
 

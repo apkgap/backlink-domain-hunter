@@ -102,6 +102,7 @@
      * เช็ก Keyword ใน Response: หากพบ `"No match"` / `"NOT FOUND"` / `"No entries found"` -> `AVAILABLE`
      * หากพบ `"Domain Name:"` / `"Registrar:"` / `"Tech Contact:"` -> `TAKEN`
      * หาก Timeout หรือ Response คลุมเครือ -> `MANUAL_CHECK` (ปลอดภัยไว้ก่อน ห้ามเดามั่ว!)
+* **Domain score แบบอธิบายเหตุผล (amendment J):** คำนวณใน checker pipeline finalize หลัง domain/wayback checks **ทุกแถว** (แถวไม่มี wayback/availability ยังได้คะแนนจากสัญญาณที่เหลือ ห้าม panic บนค่าว่าง): base 50; wayback first-seen age ≥5 ปี +15 / ≥10 ปี +20; เดือนที่มี snapshot ≥24 +10 / ≥60 +15; inbound ใน job เดียวกัน root เดียวกัน ≥5 +10 / ≥20 +15; anchor/context ชน spam word list (`casino, slot, พนัน, บาคาร่า, loan, เงินกู้, pharmacy, viagra, replica, escort`) −20; flags parked/soft404/hijack −25 ต่อ flag (cap −50); availability AVAILABLE +10 / MANUAL_CHECK −5 / TAKEN และค่าอื่น 0; clamp 0–100; `score_reasons` เป็น semicolon list ของทุกปัจจัยพร้อมค่า เช่น `age=12y;months=41;injob=7;anchor=clean;flags=none;avail=AVAILABLE` — เป็นคะแนน corpus-based ของเราเอง **ไม่ใช่ DR/DA ห้ามเรียกแบบนั้น**
 
 ### 2.7 Wayback Machine Enrichment (`internal/checker/wayback.go`)
 * ทำงานแบบ Async Queue แยก (Concurrency = `1`, Delay = `1500ms`, Timeout = `12s`)

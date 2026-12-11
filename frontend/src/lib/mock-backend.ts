@@ -334,6 +334,8 @@ function makeLink(
     errorMessage: errorFor(status),
     contextText: mockContextText(anchorText, root),
     flags: "",
+    score: 0,
+    scoreReasons: "",
   };
 }
 
@@ -345,6 +347,102 @@ function recomputeCounters(job: ScanJob, visible: OutboundLink[]) {
     (l) => l.domainAvailability === "AVAILABLE",
   ).length;
   job.updatedAt = nowIso();
+}
+
+const MOCK_SPAM_WORDS = [
+  "casino",
+  "slot",
+  "พนัน",
+  "บาคาร่า",
+  "loan",
+  "เงินกู้",
+  "pharmacy",
+  "viagra",
+  "replica",
+  "escort",
+];
+
+const MOCK_KNOWN_FLAGS = ["parked", "soft404", "hijack"];
+
+function mockScore(
+  l: OutboundLink,
+  inbound: number,
+  now: Date,
+): { score: number; scoreReasons: string } {
+  let score = 50;
+  const reasons: string[] = [];
+  let ageYears = -1;
+  if (l.waybackFirstSeen) {
+    const t = new Date(`${l.waybackFirstSeen}T00:00:00Z`);
+    if (!Number.isNaN(t.getTime())) {
+      ageYears = now.getUTCFullYear() - t.getUTCFullYear();
+      if (
+        now.getUTCMonth() < t.getUTCMonth() ||
+        (now.getUTCMonth() === t.getUTCMonth() &&
+          now.getUTCDate() < t.getUTCDate())
+      ) {
+        ageYears--;
+      }
+    }
+  }
+  if (ageYears >= 10) {
+    score += 20;
+    reasons.push(`age=${ageYears}y`);
+  } else if (ageYears >= 5) {
+    score += 15;
+    reasons.push(`age=${ageYears}y`);
+  } else if (ageYears >= 0) {
+    reasons.push(`age=${ageYears}y`);
+  } else {
+    reasons.push("age=none");
+  }
+  if (l.waybackSnapshots >= 60) score += 15;
+  else if (l.waybackSnapshots >= 24) score += 10;
+  reasons.push(`months=${l.waybackSnapshots}`);
+  if (inbound >= 20) score += 15;
+  else if (inbound >= 5) score += 10;
+  reasons.push(`injob=${inbound}`);
+  const hay = `${l.anchorText} ${l.contextText}`.toLowerCase();
+  const spam = MOCK_SPAM_WORDS.find((w) => hay.includes(w));
+  if (spam) {
+    score -= 20;
+    reasons.push(`anchor=spam:${spam}`);
+  } else {
+    reasons.push("anchor=clean");
+  }
+  const flags = l.flags
+    .split(",")
+    .map((f) => f.trim())
+    .filter((f) => MOCK_KNOWN_FLAGS.includes(f));
+  if (flags.length > 0) {
+    score -= Math.min(50, 25 * flags.length);
+    reasons.push(`flags=${flags.join(",")}`);
+  } else {
+    reasons.push("flags=none");
+  }
+  const avail = l.domainAvailability || "UNCHECKED";
+  if (avail === "AVAILABLE") score += 10;
+  else if (avail === "MANUAL_CHECK") score -= 5;
+  reasons.push(`avail=${avail}`);
+  score = Math.max(0, Math.min(100, score));
+  return { score, scoreReasons: reasons.join(";") };
+}
+
+function applyMockScores(links: OutboundLink[]): void {
+  const counts = new Map<string, number>();
+  for (const l of links) {
+    counts.set(l.targetRootDomain, (counts.get(l.targetRootDomain) ?? 0) + 1);
+  }
+  const now = new Date();
+  for (const l of links) {
+    const { score, scoreReasons } = mockScore(
+      l,
+      counts.get(l.targetRootDomain) ?? 0,
+      now,
+    );
+    l.score = score;
+    l.scoreReasons = scoreReasons;
+  }
 }
 
 function nowIso(): string {
@@ -388,6 +486,7 @@ function seedJob(
     );
   }
   linksByJob.set(id, links);
+  applyMockScores(links);
   recomputeCounters(job, links);
   jobs.push(job);
   return job;
@@ -429,10 +528,13 @@ function ensureSeeded() {
     contextText:
       "The roundup of expired domain list resources points readers to this site for the original catalog; the editor cited it as a handy reference before it lapsed.",
     flags: "parked",
+    score: 0,
+    scoreReasons: "",
   };
   const job1Links = linksByJob.get(1) ?? [];
   job1Links.push(parkedRow);
   linksByJob.set(1, job1Links);
+  applyMockScores(job1Links);
   recomputeCounters(job1, job1Links);
   seedJob(
     2,
@@ -739,6 +841,7 @@ export const mockBackend = {
       scanned_at: "scannedAt",
       status: "status",
       target_root_domain: "targetRootDomain",
+      score: "score",
     };
     const sortKey = SORT_KEY[filter.sortBy] ?? "scannedAt";
     const dir = filter.sortDir === "asc" ? 1 : -1;
@@ -779,6 +882,7 @@ export const mockBackend = {
           } else if (row.domainAvailability === "MANUAL_CHECK") {
             row.domainAvailability = rand() < 0.5 ? "TAKEN" : "MANUAL_CHECK";
           }
+          applyMockScores(rows);
           const job = jobs.find((j) => j.id === jobId);
           if (job) recomputeCounters(job, visibleLinks(jobId));
           const payload: RecheckUpdatedPayload = {

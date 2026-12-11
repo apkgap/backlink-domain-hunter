@@ -88,7 +88,7 @@ var availableHeaders = append(append([]string{}, baseHeaders...),
 	"Wayback Machine", "Ahrefs Free Checker")
 
 var allHeaders = append(append([]string{}, baseHeaders...),
-	"Context Text", "Flags")
+	"Context Text", "Flags", "Score", "Score Reasons")
 
 // linkRow renders one link in baseHeaders order.
 func linkRow(l models.OutboundLink) []any {
@@ -106,7 +106,7 @@ func availableRow(l models.OutboundLink) []any {
 }
 
 func allRow(l models.OutboundLink) []any {
-	return append(linkRow(l), l.ContextText, l.Flags)
+	return append(linkRow(l), l.ContextText, l.Flags, l.Score, l.ScoreReasons)
 }
 
 // WriteExcel exports job jobID to a styled .xlsx at path with exactly three

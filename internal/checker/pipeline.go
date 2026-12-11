@@ -251,7 +251,43 @@ func (p *Pipeline) ProcessLinks(ctx context.Context, links []models.OutboundLink
 		return err
 	}
 
+	if err := p.scoreStage(ctx, links); err != nil {
+		return err
+	}
 	return p.updateLinkCounts(ctx, p.jobID)
+}
+
+func (p *Pipeline) scoreStage(ctx context.Context, links []models.OutboundLink) error {
+	countsByJob := make(map[int64]map[string]int)
+	now := p.now()
+	for i := range links {
+		l := &links[i]
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		counts, ok := countsByJob[l.JobID]
+		if !ok {
+			var err error
+			counts, err = p.store.CountInboundByRoot(ctx, l.JobID)
+			if err != nil {
+				return fmt.Errorf("checker: count in-job inbound for job %d: %w", l.JobID, err)
+			}
+			countsByJob[l.JobID] = counts
+		}
+		l.Score, l.ScoreReasons = ScoreDomain(ScoreSignals{
+			WaybackFirstSeen: l.WaybackFirstSeen,
+			WaybackMonths:    l.WaybackSnapshots,
+			InJobInbound:     counts[l.TargetRootDomain],
+			AnchorText:       l.AnchorText,
+			ContextText:      l.ContextText,
+			Flags:            l.Flags,
+			Availability:     l.DomainAvailability,
+		}, now)
+	}
+	if err := p.store.UpsertOutboundLinks(ctx, links); err != nil {
+		return fmt.Errorf("checker: persist scores: %w", err)
+	}
+	return nil
 }
 
 func applyStatus(l *models.OutboundLink, r StatusResult) {
@@ -612,6 +648,7 @@ func (p *Pipeline) RecheckLinks(ctx context.Context, linkIDs []int64) ([]models.
 		return payloads, nil
 	}
 	jobs := make(map[int64]bool)
+	countsByJob := make(map[int64]map[string]int)
 	for i := range links {
 		if err := ctx.Err(); err != nil {
 			return payloads, err
@@ -657,6 +694,24 @@ func (p *Pipeline) RecheckLinks(ctx context.Context, linkIDs []int64) ([]models.
 			}
 		}
 
+		counts, ok := countsByJob[l.JobID]
+		if !ok {
+			var err error
+			counts, err = p.store.CountInboundByRoot(ctx, l.JobID)
+			if err != nil {
+				return payloads, fmt.Errorf("checker: count in-job inbound for job %d: %w", l.JobID, err)
+			}
+			countsByJob[l.JobID] = counts
+		}
+		l.Score, l.ScoreReasons = ScoreDomain(ScoreSignals{
+			WaybackFirstSeen: l.WaybackFirstSeen,
+			WaybackMonths:    l.WaybackSnapshots,
+			InJobInbound:     counts[l.TargetRootDomain],
+			AnchorText:       l.AnchorText,
+			ContextText:      l.ContextText,
+			Flags:            l.Flags,
+			Availability:     l.DomainAvailability,
+		}, p.now())
 		if err := p.store.UpsertOutboundLinks(ctx, []models.OutboundLink{*l}); err != nil {
 			return payloads, fmt.Errorf("checker: persist recheck %d: %w", l.ID, err)
 		}

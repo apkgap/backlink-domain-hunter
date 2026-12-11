@@ -100,6 +100,43 @@ export function LinkTypeBadge({ linkType }: { linkType: string }) {
   );
 }
 
+export function scoreBand(score: number): "strong" | "ok" | "weak" {
+  if (score >= 70) return "strong";
+  if (score >= 40) return "ok";
+  return "weak";
+}
+
+const SCORE_BAND_VARIANT: Record<"strong" | "ok" | "weak", BadgeVariant> = {
+  strong: "available",
+  ok: "warning",
+  weak: "dead",
+};
+
+export function ScoreBadge({
+  score,
+  reasons,
+}: {
+  score: number;
+  reasons: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge
+          variant={SCORE_BAND_VARIANT[scoreBand(score)]}
+          className="tabular-nums"
+          aria-label={`Domain score ${score} of 100`}
+        >
+          {score}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-80">
+        {reasons || "No score reasons recorded."}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 const FLAG_META: Record<
   string,
   { label: string; variant: BadgeVariant; description: string }

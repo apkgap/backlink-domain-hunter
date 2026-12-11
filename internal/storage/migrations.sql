@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS outbound_links (
     error_message       TEXT NOT NULL DEFAULT '',
     context_text        TEXT NOT NULL DEFAULT '',
     flags               TEXT NOT NULL DEFAULT '',
+    score               INTEGER NOT NULL DEFAULT 0,
+    score_reasons       TEXT NOT NULL DEFAULT '',
     UNIQUE(job_id, source_url, target_url)
 );
 CREATE INDEX IF NOT EXISTS idx_links_job_status ON outbound_links(job_id, status);
