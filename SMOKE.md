@@ -10,12 +10,11 @@
 
 ---
 
-## 1. Race detector (มีเงื่อนไข: ต้องมี C toolchain)
+## 1. Race detector — **ผ่านแล้ว (11 ธ.ค. 2026)**
 
-* เงื่อนไขก่อนรัน: เครื่องนี้ **ไม่มี gcc** (ตรวจแล้ว 11 ธ.ค. 2026) → ข้อยังรันไม่ได้
-* คำสั่ง: `go test -race ./...` (เน้น `./internal/storage/ ./internal/crawler/ ./internal/events/`)
-* คาดหวัง: `ok` ทุกแพ็กเกจ, 0 data race
-* ถ้ายังไม่มี toolchain: บันทึกว่า "ยังไม่ผ่าน — ไม่มี C toolchain" **ห้ามเขียนว่าผ่าน**
+* เครื่องนี้ติดตั้ง MinGW-w64 (WinLibs gcc 16.2) แล้ว; ต้องชี้ `CC` เป็น absolute path เพราะ PATH ของ shell เดิมไม่ refresh
+* คำสั่ง: `CC="…/mingw64/bin/gcc.exe" CGO_ENABLED=1 go test -race ./... -count=1 -timeout 600s`
+* คาดหวัง: `ok` ทุกแพ็กเกจ, 0 data race — ผลจริงผ่านครบ (รายละเอียดใน `TOOLCHAIN.md` §3)
 
 ## 2. Next.js render parity
 
@@ -68,4 +67,5 @@
 | วันที่ | เครื่อง/เวอร์ชัน | ข้อ | ผล | หลักฐาน |
 | :-- | :-- | :-- | :-- | :-- |
 | 2026-12-11 | Windows, go1.27.4, wails v2.17.2, exe 25,230,336 bytes | เปิด/ปิดจริง (ส่วนหนึ่งของ §3, §7) | **ผ่าน** | Launch PID 61992, MainWindowTitle "Backlink Domain Hunter", class `wailsWindow`, rect 1440×900, Responding=True; DB เกิดที่ `AppData\Roaming\backlink-domain-hunter\app_data.db`; CloseMainWindow → ออกภายใน 15s, child msedgewebview2 หาย, ไม่มี chrome/msedge ค้างจากแอป |
+| 2026-12-11 | go1.27.4 + MinGW gcc 16.2 (CC ชี้ absolute path) | 1 | **ผ่าน** | `CGO_ENABLED=1 go test -race ./...` → `ok` ทุกแพ็กเกจ (root 4.9s, checker 32.6s, crawler 8.9s, storage 6.7s), 0 race |
 | 2026-12-11 | Windows, go1.27.4, ไม่มี gcc/wails/upx (ก่อนติดตั้ง CLI) | 1 | ยังรันไม่ได้ | `go: -race requires cgo`; `CGO_ENABLED=1` → `cgo: C compiler "gcc" not found` |

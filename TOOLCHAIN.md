@@ -30,17 +30,20 @@
 
 หมายเหตุ: shell ของ agent บนเครื่องนี้มีแค่ PowerShell + core utils บางตัว; `sed`, `diff`, `awk`, `tail` ไม่มีใน PATH — สคริปต์ตรวจรับจึงใช้ PowerShell หรือ Go แทน
 
-## 3. Race detector: รันไม่ได้บนเครื่องนี้ (อย่าอ้างว่าผ่าน)
+## 3. Race detector: **รันได้แล้ว (11 ธ.ค. 2026)** — ผ่านทุกแพ็กเกจ
 
-ผลวัดจาก probe module ที่ `C:/gapdev/.arena-bh/toolchain-probe/` (บันทึกใน `docs/00-build-plan.md` §0, 11 ธ.ค. 2026):
+ติดตั้ง MinGW-w64 (WinLibs, gcc 16.2) ผ่าน `winget install BrechtSanders.WinLibs.POSIX.UCRT`; PATH ของ shell ที่เปิดอยู่ไม่ refresh จึงต้องชี้ `CC` ตรง:
 
-| คำสั่ง | ผล |
-| :-- | :-- |
-| `go test -race ./...` | **ล้มเหลว:** `go: -race requires cgo; enable cgo by setting CGO_ENABLED=1` |
-| `CGO_ENABLED=1 go test -race ./...` | **ล้มเหลว:** `cgo: C compiler "gcc" not found` |
+```bash
+CC="C:/Users/akega/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin/gcc.exe" \
+CGO_ENABLED=1 go test -race ./... -count=1 -timeout 600s
+```
 
-ตาม B6: `go test -race` เป็น **release gate มีเงื่อนไข** — รันเฉพาะเครื่องที่ยืนยันแล้วว่ามี C toolchain
-จนกว่าจะรันได้จริง ให้บันทึกว่า gate นี้ **ยังไม่ผ่าน** ห้ามอ้าง race coverage
+ผลจริง: `ok` ทุกแพ็กเกจ (root 4.9s, checker 32.6s, crawler 8.9s, storage 6.7s, …) — gate B6 ผ่านเครื่องนี้แล้ว
+
+ผลเก่าก่อนติดตั้ง (เก็บไว้เป็นประวัติ): `go test -race` → `-race requires cgo`; `CGO_ENABLED=1` → `C compiler "gcc" not found`
+
+ตาม B6: `go test -race` เป็น **release gate** — เครื่องนี้ผ่านแล้ว (ดูด้านบน) หากย้ายเครื่องที่ไม่มี C toolchain ให้บันทึกว่ายังไม่ผ่าน ห้ามอ้างว่า pass
 ทุก milestone ใช้ `CGO_ENABLED=0 go build ./...` + `go vet ./...` + `go test ./...` (รวมเทสต์ 20 goroutines ของ storage) แทน
 
 ## 4. Go module proxy: ตรวจแล้วใช้ได้ (M1)
