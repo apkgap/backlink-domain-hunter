@@ -55,7 +55,7 @@ function runtime(): any {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /* ------------------------------------------------------------------ */
-/* RPC methods (docs/03 §2 — 12 methods)                               */
+/* RPC methods (docs/03 §2 — 15 methods)                               */
 /* ------------------------------------------------------------------ */
 
 export async function startScan(cfg: ScanConfig): Promise<number> {
@@ -116,6 +116,21 @@ export async function exportCsv(jobId: number): Promise<string> {
 export async function checkBrowserHealth(): Promise<Record<string, string>> {
   if (wailsReady()) return app().CheckBrowserHealth();
   return mockBackend.checkBrowserHealth();
+}
+
+export async function addToWatchlist(rootDomain: string): Promise<void> {
+  if (wailsReady()) return app().AddToWatchlist(rootDomain);
+  return mockBackend.addToWatchlist(rootDomain);
+}
+
+export async function removeFromWatchlist(rootDomain: string): Promise<void> {
+  if (wailsReady()) return app().RemoveFromWatchlist(rootDomain);
+  return mockBackend.removeFromWatchlist(rootDomain);
+}
+
+export async function getWatchlist(): Promise<string[]> {
+  if (wailsReady()) return app().GetWatchlist();
+  return mockBackend.getWatchlist();
 }
 
 /* ------------------------------------------------------------------ */

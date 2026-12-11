@@ -101,6 +101,7 @@ interface ScanStore {
   links: PaginatedLinks | null;
   linksLoading: boolean;
   browserHealth: Record<string, string> | null;
+  watchlist: string[];
   // table control
   filters: Filters;
   presetTab: PresetTab;
@@ -120,6 +121,7 @@ interface ScanStore {
   excludeParked: boolean;
   dofollowOnly: boolean;
   onePerPage: boolean;
+  watchlistOnly: boolean;
 
   // actions
   init: () => Promise<void>;
@@ -152,6 +154,8 @@ interface ScanStore {
   toggleExcludeParked: () => void;
   toggleDofollowOnly: () => void;
   toggleOnePerPage: () => void;
+  toggleWatchlistOnly: () => void;
+  toggleWatchlist: (rootDomain: string) => Promise<void>;
 }
 
 function buildFilter(s: ScanStore): LinkFilter {
@@ -214,6 +218,7 @@ export const useScanStore = create<ScanStore>((set, get) => ({
   links: null,
   linksLoading: false,
   browserHealth: null,
+  watchlist: [],
   filters: EMPTY_FILTERS,
   presetTab: "all",
   page: 1,
@@ -231,6 +236,7 @@ export const useScanStore = create<ScanStore>((set, get) => ({
   excludeParked: false,
   dofollowOnly: false,
   onePerPage: false,
+  watchlistOnly: false,
 
   init: async () => {
     if (get().initStarted) return;
@@ -240,6 +246,10 @@ export const useScanStore = create<ScanStore>((set, get) => ({
       .checkBrowserHealth()
       .then((health) => set({ browserHealth: health }))
       .catch(() => set({ browserHealth: { status: "not_found" } }));
+    bridge
+      .getWatchlist()
+      .then((list) => set({ watchlist: list }))
+      .catch(() => set({ watchlist: [] }));
     const first = get().jobs[0];
     if (first) get().selectJob(first.id);
   },
@@ -594,6 +604,28 @@ export const useScanStore = create<ScanStore>((set, get) => ({
     set((s) => ({ dofollowOnly: !s.dofollowOnly })),
 
   toggleOnePerPage: () => set((s) => ({ onePerPage: !s.onePerPage })),
+
+  toggleWatchlistOnly: () =>
+    set((s) => ({ watchlistOnly: !s.watchlistOnly })),
+
+  toggleWatchlist: async (rootDomain) => {
+    const watched = get().watchlist.includes(rootDomain);
+    try {
+      if (watched) {
+        await bridge.removeFromWatchlist(rootDomain);
+        set((s) => ({
+          watchlist: s.watchlist.filter((d) => d !== rootDomain),
+        }));
+        toast.success(`Removed ${rootDomain} from watchlist`);
+      } else {
+        await bridge.addToWatchlist(rootDomain);
+        set((s) => ({ watchlist: [...s.watchlist, rootDomain] }));
+        toast.success(`Added ${rootDomain} to watchlist`);
+      }
+    } catch (err) {
+      toast.error(`Watchlist update failed: ${String(err)}`);
+    }
+  },
 }));
 
 export function selectTotalPages(s: {

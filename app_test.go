@@ -42,6 +42,9 @@ type rpcSurface interface {
 	ExportJSON(jobID int64) (string, error)
 	ExportCSV(jobID int64) (string, error)
 	CheckBrowserHealth() (map[string]string, error)
+	AddToWatchlist(rootDomain string) error
+	RemoveFromWatchlist(rootDomain string) error
+	GetWatchlist() ([]string, error)
 }
 
 var _ rpcSurface = (*App)(nil)
@@ -54,8 +57,8 @@ func TestAppRPCSurface(t *testing.T) {
 		m := surface.Method(i)
 		want[m.Name] = m.Type
 	}
-	if len(want) != 12 {
-		t.Fatalf("rpcSurface declares %d methods, want 12", len(want))
+	if len(want) != 15 {
+		t.Fatalf("rpcSurface declares %d methods, want 15", len(want))
 	}
 	seen := make(map[string]bool)
 	for i := 0; i < appType.NumMethod(); i++ {

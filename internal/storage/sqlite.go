@@ -1084,3 +1084,52 @@ func (s *Store) SetDomainIntelCache(ctx context.Context, d DomainIntel) error {
 		return nil
 	})
 }
+
+func (s *Store) AddToWatchlist(ctx context.Context, rootDomain string) error {
+	rootDomain = strings.TrimSpace(rootDomain)
+	if rootDomain == "" {
+		return errors.New("storage: watchlist entry needs a root domain")
+	}
+	ts := s.now().UTC().Format(timeFormat)
+	return s.submit(ctx, 1, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(
+			`INSERT INTO watchlist (root_domain, created_at) VALUES (?, ?) ON CONFLICT(root_domain) DO NOTHING`,
+			rootDomain, ts); err != nil {
+			return fmt.Errorf("storage: add to watchlist: %w", err)
+		}
+		return nil
+	})
+}
+
+func (s *Store) RemoveFromWatchlist(ctx context.Context, rootDomain string) error {
+	rootDomain = strings.TrimSpace(rootDomain)
+	if rootDomain == "" {
+		return errors.New("storage: watchlist entry needs a root domain")
+	}
+	return s.submit(ctx, 1, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`DELETE FROM watchlist WHERE root_domain = ?`, rootDomain); err != nil {
+			return fmt.Errorf("storage: remove from watchlist: %w", err)
+		}
+		return nil
+	})
+}
+
+func (s *Store) GetWatchlist(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT root_domain FROM watchlist ORDER BY created_at, root_domain`)
+	if err != nil {
+		return nil, fmt.Errorf("storage: query watchlist: %w", err)
+	}
+	defer rows.Close()
+	domains := make([]string, 0)
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			return nil, fmt.Errorf("storage: scan watchlist: %w", err)
+		}
+		domains = append(domains, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("storage: iterate watchlist: %w", err)
+	}
+	return domains, nil
+}

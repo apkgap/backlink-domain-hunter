@@ -66,3 +66,9 @@ CREATE TABLE IF NOT EXISTS domain_intel_cache (
     wayback_snapshots   INTEGER NOT NULL DEFAULT 0,
     checked_at          TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS watchlist (
+    root_domain TEXT PRIMARY KEY,
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
+);

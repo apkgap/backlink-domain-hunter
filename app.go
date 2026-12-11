@@ -411,6 +411,18 @@ func (a *App) CheckBrowserHealth() (map[string]string, error) {
 	return a.health.CheckBrowserHealth(), nil
 }
 
+func (a *App) AddToWatchlist(rootDomain string) error {
+	return a.store.AddToWatchlist(a.rpcCtx(), rootDomain)
+}
+
+func (a *App) RemoveFromWatchlist(rootDomain string) error {
+	return a.store.RemoveFromWatchlist(a.rpcCtx(), rootDomain)
+}
+
+func (a *App) GetWatchlist() ([]string, error) {
+	return a.store.GetWatchlist(a.rpcCtx())
+}
+
 func (a *App) focusMainWindow() {
 	a.mu.Lock()
 	ctx := a.ctx

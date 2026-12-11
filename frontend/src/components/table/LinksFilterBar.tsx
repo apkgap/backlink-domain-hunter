@@ -113,6 +113,8 @@ export function LinksFilterBar() {
   const toggleDofollowOnly = useScanStore((s) => s.toggleDofollowOnly);
   const onePerPage = useScanStore((s) => s.onePerPage);
   const toggleOnePerPage = useScanStore((s) => s.toggleOnePerPage);
+  const watchlistOnly = useScanStore((s) => s.watchlistOnly);
+  const toggleWatchlistOnly = useScanStore((s) => s.toggleWatchlistOnly);
 
   // Debounced search: typing stays local, the store re-queries after 300 ms.
   // lastPushed distinguishes our own pushes from external changes (Reset),
@@ -232,6 +234,16 @@ export function LinksFilterBar() {
             the first link found on each source page.
           </TooltipContent>
         </Tooltip>
+      </Field>
+      <Field orientation="horizontal" className="w-auto">
+        <Switch
+          id="watchlist-only"
+          checked={watchlistOnly}
+          onCheckedChange={() => toggleWatchlistOnly()}
+        />
+        <FieldLabel htmlFor="watchlist-only" className="font-normal">
+          Watchlist only
+        </FieldLabel>
       </Field>
       <div className="ml-auto flex items-center gap-2">
         {selectedIds.length > 0 && (

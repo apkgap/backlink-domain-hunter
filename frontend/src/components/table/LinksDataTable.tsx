@@ -22,6 +22,7 @@ import {
   HistoryIcon,
   InboxIcon,
   InfoIcon,
+  StarIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -227,6 +228,8 @@ function QuickActions({
   onDetails: () => void;
 }) {
   const domain = row.targetRootDomain;
+  const watched = useScanStore((s) => s.watchlist.includes(domain));
+  const toggleWatchlist = useScanStore((s) => s.toggleWatchlist);
 
   async function copyDomain() {
     const ok = await copyText(domain);
@@ -246,6 +249,26 @@ function QuickActions({
 
   return (
     <div className="flex items-center justify-end gap-0.5">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={
+              watched
+                ? `Remove ${domain} from watchlist`
+                : `Add ${domain} to watchlist`
+            }
+            aria-pressed={watched}
+            onClick={() => void toggleWatchlist(domain)}
+          >
+            <StarIcon className={cn(watched && "fill-current text-status-warning")} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {watched ? "Remove from watchlist" : "Add to watchlist"}
+        </TooltipContent>
+      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -510,6 +533,8 @@ export function LinksDataTable() {
   const excludeParked = useScanStore((s) => s.excludeParked);
   const dofollowOnly = useScanStore((s) => s.dofollowOnly);
   const onePerPage = useScanStore((s) => s.onePerPage);
+  const watchlistOnly = useScanStore((s) => s.watchlistOnly);
+  const watchlist = useScanStore((s) => s.watchlist);
 
   const totalPages = useScanStore(selectTotalPages);
   const [jumpValue, setJumpValue] = useState("");
@@ -528,6 +553,11 @@ export function LinksDataTable() {
       seenSources.add(row.sourceUrl);
       return true;
     });
+  }
+  if (watchlistOnly) {
+    visibleItems = visibleItems.filter((row) =>
+      watchlist.includes(row.targetRootDomain),
+    );
   }
   const totalCount = links?.totalCount ?? 0;
   const pageItems = paginationWindow(page, totalPages);

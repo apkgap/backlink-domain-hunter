@@ -98,7 +98,7 @@ frontend/src/         app/, components/, lib/{types.ts,wails-bridge.ts,wailsjs/}
 
 Enumerations are exact strings, not free-form text — e.g. `FAST_HTTP` / `JS_RENDER` / `HYBRID`; `PENDING` / `RUNNING` / `PAUSED` / `COMPLETED` / `STOPPED` / `FAILED`; `CONTENT` / `BOILERPLATE` / `UNKNOWN`; `ACTIVE_200` / `REDIRECT` / `BROKEN_404` / `BLOCKED_WAF` / `SERVER_5XX` / `TIMEOUT` / `DEAD_DOMAIN`; `UNCHECKED` / `TAKEN` / `AVAILABLE` / `MANUAL_CHECK` / `ERROR`.
 
-Wails surface must match the contract table exactly: 12 RPC methods on `app.go` (`StartScan` … `CheckBrowserHealth`, including `ExportCSV` from amendment K) and 4 events (`scan:progress`, `scan:log`, `scan:finished`, `recheck:updated`).
+Wails surface must match the contract table exactly: 15 RPC methods on `app.go` (`StartScan` … `GetWatchlist`, including `ExportCSV` from amendment K and the three watchlist RPCs `AddToWatchlist`/`RemoveFromWatchlist`/`GetWatchlist` from amendment L) and 4 events (`scan:progress`, `scan:log`, `scan:finished`, `recheck:updated`).
 
 `internal/models/types.go` and `frontend/src/lib/types.ts` are two hand-maintained mirrors of the same contract with no codegen step. Any field change has to land in both files, in `QueryLinks` filter plumbing, and in the SQL column list, or JSON silently deserializes to zero values. `types.ts` belongs to the frontend agent alone; `TestContractMirror` (plan M7) is the objective check that the two mirrors agree.
 

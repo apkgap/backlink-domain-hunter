@@ -190,6 +190,9 @@ type RecheckUpdatedPayload struct {
 | `ExportJSON(jobID int64) (string, error)` | เปิด Save File Dialog และสร้าง `.json` คืนค่า Path ที่เซฟ |
 | `ExportCSV(jobID int64) (string, error)` | เปิด Save File Dialog และสร้าง `.csv` ครบทุกแถวของ job ผ่าน store query path เดียวกับ exporter อื่น — UTF-8 มี BOM (ไทยเปิดใน Excel ไม่เพี้ยน), CRLF, quoting แบบ RFC4180, header รวมคอลัมน์ Context Text/Flags/Score/Score Reasons คืนค่า Path ที่เซฟ; ยกเลิก dialog คืน `""` (amendment K) |
 | `CheckBrowserHealth() (map[string]string, error)` | เช็กว่าพบ Chrome/Edge บนเครื่องหรือไม่ (แสดงสถานะใน UI) คืน key `browser`, `path`, `status` (`status` = `ok` หรือ `not_found`) |
+| `AddToWatchlist(rootDomain string) error` | เพิ่ม root domain (eTLD+1) เข้า watchlist (ตาราง `watchlist`) — idempotent, เพิ่มซ้ำไม่ error; domain ว่าง/ช่องล้วนถูกปฏิเสธ (amendment L) |
+| `RemoveFromWatchlist(rootDomain string) error` | ลบ root domain ออกจาก watchlist — ลบรายการที่ไม่มีก็เป็น no-op ไม่ error (amendment L) |
+| `GetWatchlist() ([]string, error)` | คืน root domain ทั้งหมดใน watchlist เรียงตาม `created_at` แล้ว `root_domain` (slice ว่างเมื่อไม่มีรายการ) (amendment L) |
 
 ### Wails Events (Go -> Next.js)
 | Event Name | Payload Type | ความถี่สูงสุด |
@@ -206,6 +209,7 @@ type RecheckUpdatedPayload struct {
 ไฟล์นี้ฝังด้วย `//go:embed` ใน `internal/storage/sqlite.go` แล้วรันตอน Open (idempotent) ไม่มี DDL inline ที่อื่น
 ไฟล์ DB อยู่ที่ `os.UserConfigDir()/backlink-domain-hunter/app_data.db` (ห้ามวางข้าง `.exe` เพราะ `Program Files` เขียนไม่ได้)
 DB เก่าที่สร้างก่อน amendment H/I/J จะได้คอลัมน์ `context_text`, `flags`, `score`, `score_reasons` เพิ่มผ่าน guarded ALTER ตอน Open (`PRAGMA table_info(outbound_links)` แล้ว `ADD COLUMN` เฉพาะคอลัมน์ที่ขาด; ค่า default 0/'' ทำให้แถวเดิมอ่านได้ทันที) — idempotent เปิดซ้ำไม่ error
+DB เก่าที่สร้างก่อน amendment L จะได้ตาราง `watchlist` เพิ่มผ่าน `CREATE TABLE IF NOT EXISTS` ใน migrations.sql ซึ่งรันทุกครั้งที่ Open (guarded, idempotent — เปิดซ้ำไม่ error และแถวเดิมไม่หาย)
 
 ใช้ `modernc.org/sqlite` พร้อม Pragma ตอนเปิด Connection:
 ```sql
@@ -283,5 +287,11 @@ CREATE TABLE IF NOT EXISTS domain_intel_cache (
     wayback_first_seen  TEXT NOT NULL DEFAULT '',
     wayback_snapshots   INTEGER NOT NULL DEFAULT 0,
     checked_at          TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS watchlist (
+    root_domain TEXT PRIMARY KEY,
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL
 );
 ```
