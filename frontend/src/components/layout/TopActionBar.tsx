@@ -2,11 +2,12 @@
 
 /**
  * Top action bar (docs/05 §2 layout/TopActionBar): Pause/Resume/Stop for the
- * active job plus Export Excel / Export JSON.
+ * active job plus Export Excel / Export JSON / Export CSV.
  */
 import {
   FileJsonIcon,
   FileSpreadsheetIcon,
+  FileTextIcon,
   PauseIcon,
   PlayIcon,
   SquareIcon,
@@ -108,6 +109,18 @@ export function TopActionBar() {
             <FileJsonIcon data-icon="inline-start" />
           )}
           Export JSON
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!job || exporting !== null}
+          onClick={() => void exportActive("csv")}
+        >
+          {exporting === "csv" ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <FileTextIcon data-icon="inline-start" />
+          )}
+          Export CSV
         </Button>
       </div>
     </header>

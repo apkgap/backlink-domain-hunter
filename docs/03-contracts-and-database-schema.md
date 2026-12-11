@@ -188,6 +188,7 @@ type RecheckUpdatedPayload struct {
 | `RecheckLinks(linkIDs []int64) error` | ยิงเช็ก HTTP + DNS/RDAP + Wayback ซ้ำเฉพาะรายการที่เลือก **แบบ force-fresh ไม่ใช้ cache 24 ชม.** (amendment G: เป็น action ยืนยันด้วยมือ ณ ตอนกด); pipeline อัตโนมัติยังใช้ cache ตาม B7 |
 | `ExportExcel(jobID int64) (string, error)` | เปิด Save File Dialog และสร้าง `.xlsx` 3 ชีต คืนค่า Path ที่เซฟ |
 | `ExportJSON(jobID int64) (string, error)` | เปิด Save File Dialog และสร้าง `.json` คืนค่า Path ที่เซฟ |
+| `ExportCSV(jobID int64) (string, error)` | เปิด Save File Dialog และสร้าง `.csv` ครบทุกแถวของ job ผ่าน store query path เดียวกับ exporter อื่น — UTF-8 มี BOM (ไทยเปิดใน Excel ไม่เพี้ยน), CRLF, quoting แบบ RFC4180, header รวมคอลัมน์ Context Text/Flags/Score/Score Reasons คืนค่า Path ที่เซฟ; ยกเลิก dialog คืน `""` (amendment K) |
 | `CheckBrowserHealth() (map[string]string, error)` | เช็กว่าพบ Chrome/Edge บนเครื่องหรือไม่ (แสดงสถานะใน UI) คืน key `browser`, `path`, `status` (`status` = `ok` หรือ `not_found`) |
 
 ### Wails Events (Go -> Next.js)

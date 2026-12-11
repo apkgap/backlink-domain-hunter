@@ -3,7 +3,7 @@
  * plain browser (`npm run dev` outside Wails). Clearly separated from the bridge
  * so the real Wails path never touches this data.
  *
- * Simulates the frozen contract surface (docs/03 §2): 11 RPC methods, 4 events,
+ * Simulates the frozen contract surface (docs/03 §2): 12 RPC methods, 4 events,
  * server-side pagination/filtering/sorting, throttled progress (250 ms), and
  * `recheck:updated` payloads keyed by `linkId`.
  *
@@ -684,7 +684,7 @@ function stopSim(jobId: number) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Public mock surface (mirrors the 11 RPC methods + events)           */
+/* Public mock surface (mirrors the 12 RPC methods + events)           */
 /* ------------------------------------------------------------------ */
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -907,6 +907,11 @@ export const mockBackend = {
   async exportJson(jobId: number): Promise<string> {
     await delay(400);
     return `C:\\Users\\dev\\Downloads\\backlink-hunter-job-${jobId}.json`;
+  },
+
+  async exportCsv(jobId: number): Promise<string> {
+    await delay(400);
+    return `C:\\Users\\dev\\Downloads\\backlink-hunter-job-${jobId}.csv`;
   },
 
   async checkBrowserHealth(): Promise<Record<string, string>> {

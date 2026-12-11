@@ -75,7 +75,7 @@ frontend/src/
 │   ├── ui/                      # ติดตั้งด้วย shadcn CLI (ห้ามเขียนมือ) — แหล่ง item ดู §1.1
 │   ├── layout/
 │   │   ├── SidebarJobs.tsx      # รายชื่อประวัติ Job, ปุ่มสร้างงานใหม่, ลบงาน, สถานะ Browser Health
-│   │   └── TopActionBar.tsx     # ปุ่ม Pause/Resume/Stop, Export Excel, Export JSON
+│   │   └── TopActionBar.tsx     # ปุ่ม Pause/Resume/Stop, Export Excel, Export JSON, Export CSV
 │   ├── scan/
 │   │   ├── NewScanModal.tsx     # ฟอร์มใส่ Batch URLs (<textarea>) + ตั้งค่า Mode/MaxPages/Delay/Filter
 │   │   ├── ProgressBanner.tsx   # แถบ Progress เรียลไทม์, URL ปัจจุบัน, Live Log Drawer
@@ -124,6 +124,7 @@ frontend/src/
   * `Available Domains` (แสดงตัวเลข Badge สีเขียว)
   * `Broken 404 (In-Content)` (กรอง `BROKEN_404` + `CONTENT` ให้อัตโนมัติ)
   * `Needs Manual Check` (รวม `MANUAL_CHECK` และ `BLOCKED_WAF` เผื่อผู้ใช้กด Recheck) — ส่ง `LinkFilter.Preset="NEEDS_ATTENTION"` ครั้งเดียว ห้ามเรียก `QueryLinks` สองครั้งแล้ว merge เอง เพราะ pagination/`TotalCount` จะพัง
+* **Export CSV (amendment K):** ปุ่ม Export CSV ข้าง Export Excel/JSON ส่งออกทุกแถวของ job เป็น `.csv` ผ่าน `ExportCSV` (`docs/03` §2) — UTF-8 มี BOM เปิดใน Excel แล้วไทยไม่เพี้ยน, CRLF, RFC4180; toast `Saved: <path>` / `Export cancelled` / `Export failed` เหมือน export อื่น
 * **Live Log Console (Collapsible):** แถบ Log พับเก็บได้ด้านล่าง แสดงการทำงานสด เช่น `Found sitemap.xml (420 URLs)`, `Switched to JS_RENDER for nextjs-site.com`, `RDAP Rate limit hit, backing off...`
 
 ---

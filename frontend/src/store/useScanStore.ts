@@ -114,7 +114,7 @@ interface ScanStore {
   newScanOpen: boolean;
   startingScan: boolean;
   rechecking: boolean;
-  exporting: "excel" | "json" | null;
+  exporting: "excel" | "json" | "csv" | null;
   controlPending: boolean;
   initStarted: boolean;
   excludeParked: boolean;
@@ -143,7 +143,7 @@ interface ScanStore {
   stopActive: () => Promise<void>;
   deleteJob: (id: number) => Promise<void>;
   recheckSelected: () => Promise<void>;
-  exportActive: (kind: "excel" | "json") => Promise<void>;
+  exportActive: (kind: "excel" | "json" | "csv") => Promise<void>;
   applyProgress: (p: ProgressPayload) => void;
   applyFinished: (p: ProgressPayload) => void;
   pushLog: (l: LogPayload) => void;
@@ -483,7 +483,9 @@ export const useScanStore = create<ScanStore>((set, get) => ({
       const path =
         kind === "excel"
           ? await bridge.exportExcel(id)
-          : await bridge.exportJson(id);
+          : kind === "json"
+            ? await bridge.exportJson(id)
+            : await bridge.exportCsv(id);
       // app.go returns ("", nil) when the user cancels the Save dialog.
       if (!path) {
         toast.info("Export cancelled");

@@ -403,6 +403,10 @@ func (a *App) ExportJSON(jobID int64) (string, error) {
 	return a.exportJob(jobID, ".json", "JSON File", "*.json", exporter.WriteJSON)
 }
 
+func (a *App) ExportCSV(jobID int64) (string, error) {
+	return a.exportJob(jobID, ".csv", "CSV File", "*.csv", exporter.WriteCSV)
+}
+
 func (a *App) CheckBrowserHealth() (map[string]string, error) {
 	return a.health.CheckBrowserHealth(), nil
 }

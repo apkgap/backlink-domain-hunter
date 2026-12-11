@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -38,6 +40,7 @@ type rpcSurface interface {
 	RecheckLinks(linkIDs []int64) error
 	ExportExcel(jobID int64) (string, error)
 	ExportJSON(jobID int64) (string, error)
+	ExportCSV(jobID int64) (string, error)
 	CheckBrowserHealth() (map[string]string, error)
 }
 
@@ -51,8 +54,8 @@ func TestAppRPCSurface(t *testing.T) {
 		m := surface.Method(i)
 		want[m.Name] = m.Type
 	}
-	if len(want) != 11 {
-		t.Fatalf("rpcSurface declares %d methods, want 11", len(want))
+	if len(want) != 12 {
+		t.Fatalf("rpcSurface declares %d methods, want 12", len(want))
 	}
 	seen := make(map[string]bool)
 	for i := 0; i < appType.NumMethod(); i++ {
@@ -486,11 +489,12 @@ func TestRecheckLinksEmitsPayloads(t *testing.T) {
 	}
 }
 
-func TestExportExcelAndJSON(t *testing.T) {
+func TestExportExcelJSONAndCSV(t *testing.T) {
 	browser := newFakeBrowser()
 	dir := t.TempDir()
 	xlsxPath := filepath.Join(dir, "out.xlsx")
 	jsonPath := filepath.Join(dir, "out.json")
+	csvPath := filepath.Join(dir, "out.csv")
 	var dialogOpts []runtime.SaveDialogOptions
 	var dialogMu sync.Mutex
 	dialog := func(ctx context.Context, opts runtime.SaveDialogOptions) (string, error) {
@@ -499,6 +503,9 @@ func TestExportExcelAndJSON(t *testing.T) {
 		dialogMu.Unlock()
 		if strings.HasSuffix(opts.DefaultFilename, ".xlsx") {
 			return xlsxPath, nil
+		}
+		if strings.HasSuffix(opts.DefaultFilename, ".csv") {
+			return csvPath, nil
 		}
 		return jsonPath, nil
 	}
@@ -569,11 +576,33 @@ func TestExportExcelAndJSON(t *testing.T) {
 		t.Errorf("exported json rows = %d, want 2", len(rows))
 	}
 
+	gotCSV, err := app.ExportCSV(jobID)
+	if err != nil {
+		t.Fatalf("ExportCSV: %v", err)
+	}
+	if gotCSV != csvPath {
+		t.Fatalf("ExportCSV path = %q, want %q", gotCSV, csvPath)
+	}
+	csvRaw, err := os.ReadFile(gotCSV)
+	if err != nil {
+		t.Fatalf("read exported csv: %v", err)
+	}
+	if !bytes.HasPrefix(csvRaw, []byte{0xEF, 0xBB, 0xBF}) {
+		t.Errorf("exported csv missing UTF-8 BOM")
+	}
+	csvRecords, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(csvRaw, []byte{0xEF, 0xBB, 0xBF}))).ReadAll()
+	if err != nil {
+		t.Fatalf("parse exported csv: %v", err)
+	}
+	if len(csvRecords)-1 != 2 {
+		t.Errorf("exported csv data rows = %d, want 2", len(csvRecords)-1)
+	}
+
 	dialogMu.Lock()
 	opts := append([]runtime.SaveDialogOptions(nil), dialogOpts...)
 	dialogMu.Unlock()
-	if len(opts) != 2 {
-		t.Fatalf("save dialog called %d times, want 2", len(opts))
+	if len(opts) != 3 {
+		t.Fatalf("save dialog called %d times, want 3", len(opts))
 	}
 	for _, o := range opts {
 		if o.DefaultFilename == "" || strings.ContainsAny(o.DefaultFilename, `\/:*?"<>|`) {
@@ -593,6 +622,13 @@ func TestExportExcelAndJSON(t *testing.T) {
 	}
 	if _, err := app.ExportExcel(999999); err == nil {
 		t.Errorf("ExportExcel for unknown job should error")
+	}
+	p, err = app.ExportCSV(jobID)
+	if err != nil || p != "" {
+		t.Errorf("cancelled CSV dialog: path=%q err=%v, want empty path and nil error", p, err)
+	}
+	if _, err := app.ExportCSV(999999); err == nil {
+		t.Errorf("ExportCSV for unknown job should error")
 	}
 }
 

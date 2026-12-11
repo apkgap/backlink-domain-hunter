@@ -1,6 +1,6 @@
 # บทที่ 5 — Export ผล, จัดการ Job และแก้ปัญหา
 
-บทนี้ครอบคลุมสามเรื่อง: การส่งออกผลเป็น Excel/JSON, การจัดการรายการ job ใน sidebar, และตารางแก้ปัญหาพร้อม FAQ
+บทนี้ครอบคลุมสามเรื่อง: การส่งออกผลเป็น Excel/JSON/CSV, การจัดการรายการ job ใน sidebar, และตารางแก้ปัญหาพร้อม FAQ
 
 > **หมายเหตุสำคัญ:** คู่มือนี้เขียนจาก UI ที่รันในเบราว์เซอร์ด้วย **mock backend** (ข้อมูลจำลอง) จุดไหนที่พฤติกรรมจริงจะต่างจาก mock หรือยังไม่ implement จะกำกับไว้ว่า **(โหมด mock)** หรือ **(แอปจริง)** ทุกจุด อ้างอิงสเปกหลักคือ `docs/03` §2, `docs/04` §2.8 และ `SMOKE.md`
 
@@ -68,6 +68,8 @@ Saved: C:\Users\dev\Downloads\backlink-hunter-job-2.xlsx
 * เหมาะกับเอาไปวิเคราะห์ต่อด้วย script, นำเข้าเครื่องมืออื่น หรือเก็บเป็นหลักฐาน
 
 **(โหมด mock)** เหมือน Excel: คืน path ปลอม `C:\Users\dev\Downloads\backlink-hunter-job-<id>.json` พร้อม toast เท่านั้น **ไม่มีไฟล์จริง**
+
+**Export CSV** (amendment K): ปุ่ม **Export CSV** ถัดจาก Export JSON ส่งออกทุกแถวของ job เป็นไฟล์ `.csv` เดียว — UTF-8 มี BOM (เปิดใน Excel แล้วไทยไม่เพี้ยน), CRLF, quoting แบบ RFC4180 และ header ครบทุกคอลัมน์รวม Context Text/Flags/Score/Score Reasons; พฤติกรรมปุ่ม/toast เหมือน Excel/JSON ทุกอย่าง (`docs/03` §2 `ExportCSV`; โหมด mock คืน path ปลอม `.csv` เช่นเดียวกัน)
 
 ---
 

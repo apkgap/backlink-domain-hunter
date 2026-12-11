@@ -55,7 +55,7 @@ function runtime(): any {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /* ------------------------------------------------------------------ */
-/* RPC methods (docs/03 §2 — 11 methods)                               */
+/* RPC methods (docs/03 §2 — 12 methods)                               */
 /* ------------------------------------------------------------------ */
 
 export async function startScan(cfg: ScanConfig): Promise<number> {
@@ -106,6 +106,11 @@ export async function exportExcel(jobId: number): Promise<string> {
 export async function exportJson(jobId: number): Promise<string> {
   if (wailsReady()) return app().ExportJSON(jobId);
   return mockBackend.exportJson(jobId);
+}
+
+export async function exportCsv(jobId: number): Promise<string> {
+  if (wailsReady()) return app().ExportCSV(jobId);
+  return mockBackend.exportCsv(jobId);
 }
 
 export async function checkBrowserHealth(): Promise<Record<string, string>> {
