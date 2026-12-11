@@ -1,0 +1,12 @@
+# SQLite database files (runtime DB lives in os.UserConfigDir(), B27 — never commit data)
+*.db
+*.db-shm
+*.db-wal
+
+# Frontend build artifacts
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Wails production binaries
+build/bin/
