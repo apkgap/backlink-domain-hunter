@@ -193,9 +193,17 @@ func (m *BrowserManager) acquireTab(ctx context.Context) (browserTab, error) {
 		}
 		session = r.session
 	case <-ctx.Done():
+		select {
+		case <-m.done:
+			<-ch
+			<-m.sem
+			return nil, ErrManagerClosed
+		default:
+		}
 		<-m.sem
 		return nil, ctx.Err()
 	case <-m.done:
+		<-ch
 		<-m.sem
 		return nil, ErrManagerClosed
 	}
@@ -288,8 +296,7 @@ func (m *BrowserManager) ensureSession() (browserSession, error) {
 	if m.closed {
 		// Shutdown raced the launch: reap the fresh browser, keep nothing.
 		m.mu.Unlock()
-		closeBrowserResource(session.Close)
-		session.Kill()
+		m.reapSession(session)
 		return nil, ErrManagerClosed
 	}
 	m.session = session
@@ -358,6 +365,27 @@ func closeBrowserResource(close func() error) {
 	if err := close(); err != nil {
 		slog.Debug("crawler: closing browser resource", "error", err)
 	}
+}
+
+func (m *BrowserManager) reapSession(session browserSession) {
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		closeBrowserResource(session.Close)
+	}()
+	select {
+	case <-finished:
+	case <-time.After(m.closeTimeout):
+		slog.Warn("crawler: browser close timed out reaping a racing launch; killing browser process")
+	}
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Warn("crawler: panic killing browser process", "panic", r)
+			}
+		}()
+		session.Kill()
+	}()
 }
 
 // newRodLauncher builds the launcher for an ALREADY INSTALLED binary.
